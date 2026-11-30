@@ -662,9 +662,26 @@ public class ObtainItem : CharacterJob
         bool canTriggerTraining
     )
     {
-        List<ResourceSchema> resources = gameState.Resources.FindAll(resource =>
+        List<ResourceSchema> initialResources = gameState.Resources.FindAll(resource =>
             resource.Drops.Find(drop => drop.Code == code && drop.Rate > 0) != null
         );
+        List<ResourceSchema> resources = [];
+
+        foreach (var resource in gameState.Resources)
+        {
+            bool isRelevantResource =
+                resource.Drops.Find(drop => drop.Code == code && drop.Rate > 0) != null;
+
+            if (
+                isRelevantResource
+                && await character.PlayerActionService.NavigationService.CanNavigateTo(
+                    resource.Code
+                )
+            )
+            {
+                resources.Add(resource);
+            }
+        }
 
         if (resources.Count == 0)
         {
@@ -675,21 +692,21 @@ public class ObtainItem : CharacterJob
 
         /** A bit ugly, but allows us to buy some/all of a required source if we can */
         var matchingNpcItem = gameState.NpcItemsDict.GetValueOrNull(code);
+        var matchingItem = gameState.ItemsDict[code];
+
+        int allowedBudget = await character.GetAllowedBudget();
 
         if (
             matchingNpcItem is not null
             && matchingNpcItem.BuyPrice is not null
             && matchingNpcItem.Currency == "gold"
             && EventService.IsNpcActive(gameState, matchingNpcItem.Npc)
+            && IsItemWorthBuying(matchingItem, matchingNpcItem.Currency, allowedBudget)
         )
         {
-            var matchingItem = gameState.ItemsDict[code];
-
             int buyPrice = matchingNpcItem.BuyPrice.Value;
 
             int priceForAllRequiredItems = buyPrice * requiredAmount;
-
-            int allowedBudget = await character.GetAllowedBudget();
 
             if (priceForAllRequiredItems >= allowedBudget)
             {
