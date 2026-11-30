@@ -114,6 +114,10 @@ public class SeasonalOfferingService
 
         //     pretendWeAreAllowedToTrainSkill = true;
         // }
+        if ((character.GetItemFromInventory(item.Code)?.Quantity ?? 0) > amountToAcquire)
+        {
+            return true;
+        }
 
         return await character.PlayerActionService.CanObtainItem(
             item,
@@ -176,8 +180,23 @@ public class SeasonalOfferingService
 
         var orderedPossibleOfferingsToAccept = character
             .OfferingData.Offerings.Where(offering =>
-                availableCategories.Contains(offering.Category)
-            )
+            {
+                if (!availableCategories.Contains(offering.Category))
+                {
+                    return false;
+                }
+
+                var matchingCategoryInSelectedOffering =
+                    character.OfferingData.SelectedOfferings.FirstOrDefault(selectedOffering =>
+                        selectedOffering.Category == offering.Category
+                    );
+
+                if (matchingCategoryInSelectedOffering is not null)
+                {
+                    return false;
+                }
+                return true;
+            })
             .OrderByDescending(offering => offering.LevelMin);
 
         List<SeasonalOfferingSchema> offeringsToAccept = [];

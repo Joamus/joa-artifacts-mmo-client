@@ -35,38 +35,7 @@ public class ObtainOrFindItem : CharacterJob
             $"{JobName}: [{Character.Schema.Name}] run started - progress {Code} ({Amount})"
         );
 
-        List<CharacterJob> jobs = [];
-
-        int amountLeft = Amount;
-
-        var itemsInBank = await gameState.Services.BankItemCache.GetBankItems(Character);
-
-        var matchInBank = itemsInBank.FirstOrDefault(item => item.Code == Code);
-
-        if (matchInBank is not null)
-        {
-            int amountToTake = Math.Min(matchInBank.Quantity, amountLeft);
-
-            jobs.Add(new WithdrawItem(Character, gameState, Code, amountToTake));
-
-            amountLeft -= amountToTake;
-
-            logger.LogInformation(
-                $"{JobName}: [{Character.Schema.Name}] found {matchInBank.Quantity} x {Code} in bank - {amountLeft} to acquire"
-            );
-        }
-
-        if (amountLeft > 0)
-        {
-            jobs.Add(
-                ItemService.GetObtainOrCraftForJob(
-                    Character,
-                    gameState,
-                    gameState.ItemsDict.GetValueOrNull(Code)!,
-                    amountLeft
-                )
-            );
-        }
+        var jobs = await GetJobs(Character, gameState, Code, Amount);
 
         /**
         * The onSuccessEndHook is a bit funky for ObtainItems (which this kinda is), because actually don't want it to run when the ObtainItem job ends,
@@ -92,5 +61,66 @@ public class ObtainOrFindItem : CharacterJob
         onAfterSuccessEndHook = null;
 
         return new None();
+    }
+
+    public static async Task<List<CharacterJob>> GetJobs(
+        PlayerCharacter character,
+        GameState gameState,
+        string code,
+        int amount
+    )
+    {
+        List<CharacterJob> jobs = [];
+
+        int amountLeft = Math.Max(
+            amount - (character.GetItemFromInventory(code)?.Quantity ?? 0),
+            0
+        );
+
+        var itemsInBank = await gameState.Services.BankItemCache.GetBankItems(character);
+
+        var matchInBank = itemsInBank.FirstOrDefault(item => item.Code == code);
+
+        if (matchInBank is not null)
+        {
+            int amountToTake = Math.Min(matchInBank.Quantity, amountLeft);
+
+            jobs.Add(new WithdrawItem(character, gameState, code, amountToTake));
+
+            amountLeft -= amountToTake;
+        }
+
+        if (amountLeft > 0)
+        {
+            jobs.Add(
+                ItemService.GetObtainOrCraftForJob(
+                    character,
+                    gameState,
+                    gameState.ItemsDict.GetValueOrNull(code)!,
+                    amountLeft
+                )
+            );
+        }
+
+        /**
+        * The onSuccessEndHook is a bit funky for ObtainItems (which this kinda is), because actually don't want it to run when the ObtainItem job ends,
+        * because the job doesn't do anything, but just queues other jobs. So we want it to run, when the last job in the list is done,
+        * usually when the last item is crafted
+        */
+
+        return jobs;
+
+        // if (jobs.Count > 0)
+        // {
+        //     jobs.Last().onSuccessEndHook = onSuccessEndHook;
+        //     jobs.Last().onAfterSuccessEndHook = onAfterSuccessEndHook;
+
+        //     foreach (var job in jobs)
+        //     {
+        //         job.SetParent<CharacterJob>(this);
+        //     }
+
+        //     await character.QueueJobsAfter(Id, jobs);
+        // }
     }
 }
