@@ -489,7 +489,7 @@ public class PlayerActionService
         {
             int costToEnhanceRecycle = RecycleItem.GetCostOfEnhancedRecycle(item) * quantity;
 
-            shouldEnhanceRecycle = Character.Schema.Gold >= costToEnhanceRecycle;
+            shouldEnhanceRecycle = await Character.GetAllowedBudget() >= costToEnhanceRecycle;
         }
 
         return await Character.Recycle(item.Code, quantity, shouldEnhanceRecycle);
