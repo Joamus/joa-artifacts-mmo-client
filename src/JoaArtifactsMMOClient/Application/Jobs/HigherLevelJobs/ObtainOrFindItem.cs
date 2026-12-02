@@ -72,10 +72,7 @@ public class ObtainOrFindItem : CharacterJob
     {
         List<CharacterJob> jobs = [];
 
-        int amountLeft = Math.Max(
-            amount - (character.GetItemFromInventory(code)?.Quantity ?? 0),
-            0
-        );
+        int amountLeft = amount;
 
         var itemsInBank = await gameState.Services.BankItemCache.GetBankItems(character);
 
