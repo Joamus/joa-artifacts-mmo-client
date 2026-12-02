@@ -135,28 +135,33 @@ public class SeasonalOfferingService
 
         int amountToAcquire = offering.Requirement.Quantity;
 
-        return new ObtainOrFindItem(character, gameState, item.Code, amountToAcquire)
+        CharacterJob job =
+            (character.GetItemFromInventory(item.Code)?.Quantity ?? 0) >= amountToAcquire
+                ? new NoopJob(character, gameState)
+                : new ObtainOrFindItem(character, gameState, item.Code, amountToAcquire);
+
+        job.onJobStartHook = async () =>
         {
-            onJobStartHook = async () =>
-            {
-                // Allows for "idempotently" running this function many times, to possibly "continue" an offering that already
-                // has been accepted previously
-                if (
-                    !character.OfferingData.SelectedOfferings.Exists(selectedOffering =>
-                        selectedOffering.OfferingId == offering.Id
-                    )
+            // Allows for "idempotently" running this function many times, to possibly "continue" an offering that already
+            // has been accepted previously
+            if (
+                !character.OfferingData.SelectedOfferings.Exists(selectedOffering =>
+                    selectedOffering.OfferingId == offering.Id
                 )
-                {
-                    await character.NavigateTo(ContentCode.SeasonalAltar);
-                    await character.AcceptOffering(offering.Id);
-                }
-            },
-            onSuccessEndHook = async () =>
+            )
             {
                 await character.NavigateTo(ContentCode.SeasonalAltar);
-                await character.CompleteOffering(offering.Id);
-            },
+                await character.AcceptOffering(offering.Id);
+            }
         };
+
+        job.onSuccessEndHook = async () =>
+        {
+            await character.NavigateTo(ContentCode.SeasonalAltar);
+            await character.CompleteOffering(offering.Id);
+        };
+
+        return job;
     }
 
     async Task<List<SeasonalOfferingSchema>> GetOfferingsToAcceptOrExisting(

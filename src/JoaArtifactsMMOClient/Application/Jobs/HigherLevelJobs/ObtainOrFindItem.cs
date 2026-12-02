@@ -43,12 +43,6 @@ public class ObtainOrFindItem : CharacterJob
         * usually when the last item is crafted
         */
 
-        // Noop jobs ensure that we still run the hooks afterward
-        if (jobs.Count == 0)
-        {
-            jobs.Add(new NoopJob(Character, gameState));
-        }
-
         if (jobs.Count > 0)
         {
             jobs.Last().onSuccessEndHook = onSuccessEndHook;
