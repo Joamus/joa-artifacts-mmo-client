@@ -342,22 +342,23 @@ public class NavigationService
 
         // TODO: Should acquire gold if needed
 
-        int allowedBudget = await character.GetAllowedBudget();
-
-        if (allowedBudget >= steps.GoldRequirement)
+        if (steps.GoldRequirement > 0)
         {
-            int totalAmountAvailable = await character.GetAllowedWithdrawAmount() + allowedBudget;
+            int allowedBudget = await character.GetAllowedBudget();
 
-            if (totalAmountAvailable >= steps.GoldRequirement)
+            if (allowedBudget >= steps.GoldRequirement)
             {
-                int amountToWithdraw = totalAmountAvailable - allowedBudget;
+                int amountToWithdraw = Math.Max(steps.GoldRequirement - character.Schema.Gold, 0);
 
-                jobs.Add(new WithdrawGold(character, gameState, amountToWithdraw));
+                if (amountToWithdraw > 0)
+                {
+                    jobs.Add(new WithdrawGold(character, gameState, amountToWithdraw));
+                }
             }
             else
             {
                 return new AppError(
-                    $"GetJobsNeededForNavigation: Cannot obtain gold {steps.GoldRequirement} for {character.Name} to withdraw"
+                    $"GetJobsNeededForNavigation: Gold requirement for {steps.GoldRequirement} gold is higher than allowed budget for {character.Name}"
                 );
             }
         }
