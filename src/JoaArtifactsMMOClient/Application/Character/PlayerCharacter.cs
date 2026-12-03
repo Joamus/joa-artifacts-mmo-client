@@ -1986,7 +1986,9 @@ public class PlayerCharacter
     {
         var allowedWithdrawAmount = await GetAllowedWithdrawAmount();
 
-        return allowedWithdrawAmount;
+        int totalAllowedBudget = Math.Max(allowedWithdrawAmount - Schema.Gold, 0);
+
+        return totalAllowedBudget;
     }
 
     public async Task AcceptOffering(string id)

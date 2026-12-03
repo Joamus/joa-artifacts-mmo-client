@@ -304,17 +304,12 @@ public class BankItemCache
 
     static int GetTotalBudgetFormula(int goldInBank, int nextExpansionCost)
     {
-        if (nextExpansionCost >= goldInBank)
-        {
-            return 0;
-        }
-
         /**
         ** As long as we can afford the next bank expansion, we can spend whatever gold we want.
         ** We could potentially make this more advanced, e.g. if we have 60% of the gold needed for the next expansion,
         ** then our characters can spend everything above that.
         */
-        return goldInBank - nextExpansionCost;
+        return Math.Max(goldInBank - nextExpansionCost, 0);
     }
 }
 

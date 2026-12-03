@@ -19,6 +19,7 @@ public static class FightSimulator
     const int MAX_AMOUNT_OF_USED_POTIONS = 6;
     const float POTION_USAGE_PER_LEVEL_FACTOR = 0.1f;
     const float EXTRA_ALLOWED_POTIONS_FOR_BOSS_FIGHTS_PERCENTAGE = 0.20f;
+
     // Monsters like event monsters, task monsters
     const float EXTRA_ALLOWED_POTIONS_FOR_HIGH_PRIO_FIGHTS_PERCENTAGE = 0.50f;
     const double CRIT_DAMAGE_MODIFIER = 0.5;
@@ -1564,13 +1565,16 @@ public static class FightSimulator
             ),
         ];
 
-        var highestThreatFirstCandidates = defenderCandidates.OrderByDescending(
-            (a) =>
-            {
-                // Bosses' default behaviour is to attack the defender with the highest threat
-                return a.Entity.Threat;
-            }
-        );
+        var highestThreatFirstCandidates = defenderCandidates
+            .OrderByDescending(
+                (a) =>
+                {
+                    // Bosses' default behaviour is to attack the defender with the highest threat
+                    return a.Entity.Threat;
+                }
+            )
+            // I think it then orders by level, but not sure
+            .ThenBy(a => a.Entity.Level);
 
         if (switchesTarget)
         {
@@ -1850,7 +1854,7 @@ public static class FightSimulator
         int attackingPlayerPotionsUsed,
         int otherAttackingPlayersPotionsUsed,
         List<FightSimParticipant> otherPlayerParticipants,
-        bool highPrioMonster 
+        bool highPrioMonster
     )
     {
         if (fightResult != FightResult.Win)
@@ -1875,7 +1879,8 @@ public static class FightSimulator
                 PlayerHasEnoughHpAfterFight
             );
 
-            int maxAllowedPotionsUsed = GetAllowedAmountOfPotionsUsed(monster, highPrioMonster) * totalPlayers;
+            int maxAllowedPotionsUsed =
+                GetAllowedAmountOfPotionsUsed(monster, highPrioMonster) * totalPlayers;
 
             bool primaryShouldFightDecision;
 
@@ -1916,7 +1921,8 @@ public static class FightSimulator
 
         return attackerHasEnoughHp
             && !otherPlayerParticipants.Exists(participant => participant.Entity.Hp <= 0)
-            && attackingPlayerPotionsUsed <= GetAllowedAmountOfPotionsUsed(monster, highPrioMonster);
+            && attackingPlayerPotionsUsed
+                <= GetAllowedAmountOfPotionsUsed(monster, highPrioMonster);
     }
 
     static bool PlayerHasEnoughHpAfterFight(FightSimParticipant attacker)
@@ -3204,7 +3210,7 @@ public static class FightSimulator
         {
             return MAX_AMOUNT_OF_USED_POTIONS;
         }
-        
+
         int result = (int)
             Math.Min(monster.Level * POTION_USAGE_PER_LEVEL_FACTOR, MAX_AMOUNT_OF_USED_POTIONS);
 
@@ -3213,7 +3219,7 @@ public static class FightSimulator
             result = (int)
                 Math.Round(result * (1 + EXTRA_ALLOWED_POTIONS_FOR_BOSS_FIGHTS_PERCENTAGE));
         }
-        
+
         if (highPrioMonster)
         {
             result = (int)

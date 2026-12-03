@@ -342,17 +342,17 @@ public class NavigationService
 
         // TODO: Should acquire gold if needed
 
-        if (steps.GoldRequirement > character.Schema.Gold)
+        int allowedBudget = await character.GetAllowedBudget();
+
+        if (allowedBudget >= steps.GoldRequirement)
         {
-            if (bankDetails.Gold + character.Schema.Gold >= steps.GoldRequirement)
+            int totalAmountAvailable = await character.GetAllowedWithdrawAmount() + allowedBudget;
+
+            if (totalAmountAvailable >= steps.GoldRequirement)
             {
-                jobs.Add(
-                    new WithdrawGold(
-                        character,
-                        gameState,
-                        steps.GoldRequirement - character.Schema.Gold
-                    )
-                );
+                int amountToWithdraw = totalAmountAvailable - allowedBudget;
+
+                jobs.Add(new WithdrawGold(character, gameState, amountToWithdraw));
             }
             else
             {

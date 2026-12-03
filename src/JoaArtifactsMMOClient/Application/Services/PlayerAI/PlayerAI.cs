@@ -98,8 +98,7 @@ public class PlayerAI
             await CancelTaskIfItShouldNotBeDone();
 
             var job =
-                await WithdrawAllowance()
-                ?? DepositUnneededGold()
+                await WithdrawOrDepositAccordingToAllowance()
                 ?? await StartRaid()
                 ?? await GetMonsterJobIfCanCertainlyBeDone(false)
                 ?? await GetEventJob()
@@ -229,45 +228,22 @@ public class PlayerAI
         );
     }
 
-    DepositGold? DepositUnneededGold()
+    async Task<CharacterJob?> WithdrawOrDepositAccordingToAllowance()
     {
-        if (Character.Schema.Gold > PERSONAL_GOLD_THRESHOLD)
+        int allowedBudget = await Character.GetAllowedBudget();
+
+        if (Character.Schema.Gold > allowedBudget)
         {
-            int goldAboveThreshold = Character.Schema.Gold - PERSONAL_GOLD_THRESHOLD;
-
-            Logger.LogInformation(
-                $"{Name}: [{Character.Schema.Name}]: Depositing unneeded gold - depositing ({goldAboveThreshold})"
-            );
-
-            return new DepositGold(Character, gameState, goldAboveThreshold);
+            return new DepositGold(Character, gameState, Character.Schema.Gold - allowedBudget);
         }
 
-        return null;
-    }
+        int allowedBudgetToWithdraw = await Character.GetAllowedWithdrawAmount();
 
-    async Task<WithdrawGold?> WithdrawAllowance()
-    {
-        if (Character.Schema.Gold < PERSONAL_GOLD_THRESHOLD)
+        int maxAmountToWithdraw = Math.Min(PERSONAL_GOLD_THRESHOLD, allowedBudgetToWithdraw);
+
+        if (maxAmountToWithdraw > 0)
         {
-            int budgetInBank = await Character.GetAllowedWithdrawAmount();
-
-            int amountNeeded = PERSONAL_GOLD_THRESHOLD - Character.Schema.Gold;
-
-            int amountToWithdraw = Math.Min(
-                PERSONAL_GOLD_THRESHOLD,
-                budgetInBank >= amountNeeded ? amountNeeded : budgetInBank
-            );
-
-            if (amountToWithdraw <= 0)
-            {
-                return null;
-            }
-
-            Logger.LogInformation(
-                $"{Name}: [{Character.Schema.Name}]: Withdraw allowance - withdrawing {amountToWithdraw}"
-            );
-
-            return new WithdrawGold(Character, gameState, amountToWithdraw);
+            return new WithdrawGold(Character, gameState, maxAmountToWithdraw);
         }
 
         return null;
