@@ -1573,46 +1573,34 @@ public static class FightSimulator
                     return a.Entity.Threat;
                 }
             )
-            // I think it then orders by level, but not sure
-            .ThenBy(a => a.Entity.Level);
+            // It then orders by HP
+            .ThenBy(a => a.Entity.Hp);
 
-        if (switchesTarget)
+        var candidates = switchesTarget
+            ? highestThreatFirstCandidates.Skip(0)
+            : highestThreatFirstCandidates;
+
+        if (!candidates.Any())
         {
-            var candidatesWithoutHighestThreat = highestThreatFirstCandidates.Skip(0);
-
-            var sortedLowestHpFirstCandidates = candidatesWithoutHighestThreat.OrderBy(
-                (a) => a.Entity.Hp
-            );
-
-            if (!sortedLowestHpFirstCandidates.Any())
-            {
-                return highestThreatFirstCandidates.FirstOrDefault();
-            }
-
-            var hpOfFirstCandidate =
-                candidatesWithoutHighestThreat.FirstOrDefault()?.Entity?.Hp ?? 0;
-
-            // If switching target, we prioritize the character with the lowest HP first.
-            if (
-                sortedLowestHpFirstCandidates.All(candidate =>
-                    candidate.Entity.Hp == hpOfFirstCandidate
-                )
-            )
-            {
-                // Bosses have an x% chance to switch target to the lowest HP defender
-                // In this case, there should only be two elements in the list, since you can only be 3 in a boss fight,
-                // so using first/last should be safe
-                var randomCandidatePick = switchTargetCalculator.CalculateIsCriticalStrike()
-                    ? sortedLowestHpFirstCandidates.FirstOrDefault()
-                    : sortedLowestHpFirstCandidates.LastOrDefault();
-
-                return randomCandidatePick;
-            }
-
-            return candidatesWithoutHighestThreat.FirstOrDefault();
+            return highestThreatFirstCandidates.FirstOrDefault();
         }
 
-        return highestThreatFirstCandidates.FirstOrDefault();
+        var hpOfFirstCandidate = candidates.FirstOrDefault()?.Entity?.Hp ?? 0;
+
+        // If switching target, we prioritize the character with the lowest HP first.
+        if (candidates.All(candidate => candidate.Entity.Hp == hpOfFirstCandidate))
+        {
+            // Bosses have an x% chance to switch target to the lowest HP defender
+            // In this case, there should only be two elements in the list, since you can only be 3 in a boss fight,
+            // so using first/last should be safe
+            var randomCandidatePick = switchTargetCalculator.CalculateIsCriticalStrike()
+                ? candidates.FirstOrDefault()
+                : candidates.LastOrDefault();
+
+            return randomCandidatePick;
+        }
+
+        return candidates.FirstOrDefault();
     }
 
     public static int GetAmountToHeal(int healEffect, int entityHp, int entityMaxHp)
