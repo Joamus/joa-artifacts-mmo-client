@@ -274,9 +274,7 @@ public class ObtainSuitableFood : CharacterJob
                 if (cookedInto is not null)
                 {
                     var probablyCookedFishItem = cookedInto.FirstOrDefault(item =>
-                        item.Craft is not null
-                        && ItemService.IsItemFood(item)
-                        && ItemService.CanUseItem(matchingItem, Character.Schema, gameState)
+                        ItemService.IsItemCookedFish(matchingItem, gameState)
                     );
 
                     if (probablyCookedFishItem is not null)
