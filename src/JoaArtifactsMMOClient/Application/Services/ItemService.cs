@@ -967,20 +967,20 @@ public static class ItemService
     {
         bool doesItemNeedEventDrops =
             item.Craft is not null
-            && item.Craft.Items.All(material =>
+            && item.Craft.Items.Exists(material =>
             {
                 var matchingMaterial = gameState.ItemsDict[material.Code];
                 // return matchingMaterial.Subtype == "mob"
                 if (matchingMaterial.Type == "resource")
                 {
-                    bool allDropsAreFromEventResources = gameState.Resources.All(resource =>
+                    bool someDropsAreFromEventSources = gameState.Resources.Exists(resource =>
                         resource.Drops.Exists(drop => drop.Code == material.Code)
                         && gameState.Services.EventService.IsEntityFromEventThatIsUnavailable(
                             resource.Code
                         )
                     );
 
-                    return allDropsAreFromEventResources;
+                    return someDropsAreFromEventSources;
                 }
 
                 return false;
