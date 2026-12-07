@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Requests;
 using Application.Character;
@@ -25,14 +26,14 @@ public class GatherMaterialsForItem : CharacterJob
     public bool IsForBank { get; set; }
 
     public PlayerCharacter? Crafter { get; set; }
-    public List<string> IgnoreContentCodes { get; set; } = [];
+    public IImmutableList<string> IgnoreContentCodes { get; set; } = [];
 
     public GatherMaterialsForItem(
         PlayerCharacter playerCharacter,
         GameState gameState,
         string code,
         int amount,
-        List<string>? ignoreContentCodes = null
+        IImmutableList<string>? ignoreContentCodes = null
     )
         : base(playerCharacter, gameState)
     {

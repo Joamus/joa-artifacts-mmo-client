@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Application.Artifacts.Schemas;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Responses;
@@ -583,7 +584,7 @@ public static class ItemService
         GameState gameState,
         ItemSchema item,
         int amount,
-        List<string>? ignoreContentCodes = null
+        IImmutableList<string>? ignoreContentCodes = null
     )
     {
         var crafter = item.Craft?.Skill is not null
@@ -851,7 +852,8 @@ public static class ItemService
                 bool isOnlyUsedForFood =
                     gameState
                         .CraftingLookupDict.GetValueOrDefault(material.Code)
-                        ?.All(otherRecipe => otherRecipe.Subtype == "food") ?? true;
+                        ?.All(otherRecipe => otherRecipe.Subtype == "food")
+                    ?? true;
 
                 return isOnlyUsedForFood;
             });

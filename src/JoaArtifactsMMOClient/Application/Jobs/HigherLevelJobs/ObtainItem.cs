@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Responses;
 using Application.Character;
@@ -27,14 +28,14 @@ public class ObtainItem : CharacterJob
     public bool CanTriggerTraining { get; set; } = true;
 
     protected int ProgressAmount { get; set; } = 0;
-    public List<string> IgnoreContentCodes { get; set; } = [];
+    public IImmutableList<string> IgnoreContentCodes { get; set; } = [];
 
     public ObtainItem(
         PlayerCharacter playerCharacter,
         GameState gameState,
         string code,
         int amount,
-        List<string>? ignoreContentCodes = null
+        IImmutableList<string>? ignoreContentCodes = null
     )
         : base(playerCharacter, gameState)
     {
@@ -526,15 +527,16 @@ public class ObtainItem : CharacterJob
         GameState gameState,
         List<MonsterSchema> monsters,
         List<DropSchema> bankItems,
-        List<string> ignoreContentCodes
+        IImmutableList<string> ignoreContentCodes
     )
     {
         List<DefeatableMonsterDetails> monstersThatCanBeDefeated = [];
 
-        // var obtainablePotions = await character.PlayerActionService.GetObtainablePotions(
-        //     character,
-        //     gameState
-        // );
+        var obtainablePotions = await character.PlayerActionService.GetObtainablePotions(
+            character,
+            gameState,
+            ignoreContentCodes.AddRange(monsters.Select(monster => monster.Code))
+        );
 
         // var obtainablePotions = gameState.UtilityItemsDict.Select(item => new ItemInInventory
         // {
@@ -544,24 +546,24 @@ public class ObtainItem : CharacterJob
         //     character,
         //     gameState
         // );
-        var obtainablePotions = gameState
-            .UtilityItemsDict.Select(item =>
-            {
-                bool isItemEventRelated = ItemService.DoesItemNeedEventMaterials(
-                    item.Value,
-                    gameState
-                );
+        // var obtainablePotions = gameState
+        //     .UtilityItemsDict.Select(item =>
+        //     {
+        //         bool isItemEventRelated = ItemService.DoesItemNeedEventMaterials(
+        //             item.Value,
+        //             gameState
+        //         );
 
-                // Very rudimentary, but we cannot use the "GetObtainablePotions" function here, since it will create an infinite loop.
-                // Instead, we assume that we cannot acquire items that need event items, if we don't already have them (then they should be in the availableItems list)
-                if (isItemEventRelated)
-                {
-                    return null;
-                }
+        //         // Very rudimentary, but we cannot use the "GetObtainablePotions" function here, since it will create an infinite loop.
+        //         // Instead, we assume that we cannot acquire items that need event items, if we don't already have them (then they should be in the availableItems list)
+        //         if (isItemEventRelated)
+        //         {
+        //             return null;
+        //         }
 
-                return new ItemInInventory { Item = item.Value, Quantity = 100 };
-            })
-            .OfType<ItemInInventory>();
+        //         return new ItemInInventory { Item = item.Value, Quantity = 100 };
+        //     })
+        //     .OfType<ItemInInventory>();
 
         var availableItems = ItemService.MergeItemEntries(
             ItemService
@@ -1044,7 +1046,7 @@ public class ObtainItem : CharacterJob
         string code,
         int requiredAmount,
         bool isMaterialForCraftedItem,
-        List<string> ignoreContentCodes
+        IImmutableList<string> ignoreContentCodes
     )
     {
         List<MonsterSchema> suitableMonsters = [];
@@ -1147,7 +1149,7 @@ public class ObtainItem : CharacterJob
         List<DropSchema> itemsInBank,
         string code,
         int requiredAmount,
-        List<string> ignoreContentCodes
+        IImmutableList<string> ignoreContentCodes
     )
     {
         List<CharacterJob> jobs = [];
@@ -1407,7 +1409,7 @@ public record ObtainItemGetJobsParams
     public bool AllowUsingItemFromInventory { get; init; } = false;
     public bool CanTriggerTraining { get; init; } = false;
     public bool IgnoreInventoryFull { get; init; } = false;
-    public List<string> IgnoreContentCodes { get; init; } = [];
+    public IImmutableList<string> IgnoreContentCodes { get; init; } = [];
 }
 
 public record InnerGetJobsParams
@@ -1424,7 +1426,7 @@ public record InnerGetJobsParams
     public bool CanTriggerTraining { get; set; } = false;
     public bool FirstIteration { get; set; } = true;
     public bool IgnoreInventoryFull { get; set; } = false;
-    public List<string> IgnoreContentCodes { get; init; } = [];
+    public IImmutableList<string> IgnoreContentCodes { get; init; } = [];
 }
 
 public record DefeatableMonsterDetails

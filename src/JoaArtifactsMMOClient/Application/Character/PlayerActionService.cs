@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Application.Artifacts.Schemas;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Requests;
@@ -706,7 +707,7 @@ public class PlayerActionService
         ItemSchema item,
         int Quantity = 1,
         bool allowTriggerTraining = true,
-        List<string>? ignoreContentCodes = null
+        IImmutableList<string>? ignoreContentCodes = null
     )
     {
         var canObtainIt = await ObtainItem.GetJobsRequired(
@@ -735,7 +736,8 @@ public class PlayerActionService
 
     public async Task<List<ItemInInventory>> GetObtainablePotions(
         PlayerCharacter character,
-        GameState gameState
+        GameState gameState,
+        IImmutableList<string>? ignoreContentCodes = null
     )
     {
         List<ItemInInventory> allPotions = [];
@@ -763,7 +765,8 @@ public class PlayerActionService
             var canObtain = await character.PlayerActionService.CanObtainItem(
                 matchingItem,
                 100,
-                false
+                false,
+                ignoreContentCodes
             );
 
             if (canObtain)
