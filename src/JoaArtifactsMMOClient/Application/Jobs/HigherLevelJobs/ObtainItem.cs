@@ -546,24 +546,7 @@ public class ObtainItem : CharacterJob
         //     character,
         //     gameState
         // );
-        var obtainablePotions = gameState
-            .UtilityItemsDict.Select(item =>
-            {
-                bool isItemEventRelated = ItemService.DoesItemNeedEventMaterials(
-                    item.Value,
-                    gameState
-                );
-
-                // Very rudimentary, but we cannot use the "GetObtainablePotions" function here, since it will create an infinite loop.
-                // Instead, we assume that we cannot acquire items that need event items, if we don't already have them (then they should be in the availableItems list)
-                if (isItemEventRelated)
-                {
-                    return null;
-                }
-
-                return new ItemInInventory { Item = item.Value, Quantity = 100 };
-            })
-            .OfType<ItemInInventory>();
+        var obtainablePotions = GetBudgetObtainablePotions(character, gameState);
 
         var availableItems = ItemService.MergeItemEntries(
             ItemService
@@ -1396,6 +1379,48 @@ public class ObtainItem : CharacterJob
             );
 
         return !usesTaskItems;
+    }
+
+    static IEnumerable<ItemInInventory> GetBudgetObtainablePotions(
+        PlayerCharacter character,
+        GameState gameState
+    )
+    {
+        IEnumerable<ItemInInventory> obtainablePotions = gameState
+            .UtilityItemsDict.Select(item =>
+            {
+                bool isItemEventRelated = ItemService.DoesItemNeedEventMaterials(
+                    item.Value,
+                    gameState
+                );
+
+                // Very rudimentary, but we cannot use the "GetObtainablePotions" function here, since it will create an infinite loop.
+                // Instead, we assume that we cannot acquire items that need event items, if we don't already have them (then they should be in the availableItems list)
+                if (isItemEventRelated)
+                {
+                    return null;
+                }
+
+                bool hasDifficultMonsterMaterial =
+                    item.Value.Craft is not null
+                    && item.Value.Craft.Items.Any(material =>
+                    {
+                        var matchingMaterial = gameState.ItemsDict[material.Code];
+
+                        return matchingMaterial.Subtype == "mob"
+                            && matchingMaterial.Level > character.Schema.Level;
+                    });
+
+                if (hasDifficultMonsterMaterial)
+                {
+                    return null;
+                }
+
+                return new ItemInInventory { Item = item.Value, Quantity = 100 };
+            })
+            .OfType<ItemInInventory>();
+
+        return obtainablePotions;
     }
 }
 

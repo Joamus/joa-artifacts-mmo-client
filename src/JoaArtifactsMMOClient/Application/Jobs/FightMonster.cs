@@ -474,8 +474,7 @@ public class FightMonster : CharacterJob
             // If the item is used in crafting, e.g. apples, we don't want to eat them.
             .Where(item => gameState.CraftingLookupDict.GetValueOrNull(item.Item.Code) is null)
             // We want to eat the worst food first, so we clear up our inventory, assuming that we usually have more bad food than good food
-            .OrderBy(item => ItemService.GetEffect(item.Item, "heal"))
-            .ToList();
+            .OrderBy(item => ItemService.GetEffect(item.Item, "heal"));
 
         // Basically take the last one we looped through
         FoodCandidate? candidate = null;

@@ -138,10 +138,9 @@ public class NavigationService
                 {
                     return map.Distance;
                 }
-            )
-            .ToList();
+            );
 
-        if (maps.Count == 0)
+        if (!maps.Any())
         {
             var map = gameState.Services.EventService.WhereIsEntityActive(contentCode);
 
@@ -439,44 +438,42 @@ public class NavigationService
             }
         }
 
-        var conditions = steps
-            .SelectMany(
-                (step, index) =>
+        var conditions = steps.SelectMany(
+            (step, index) =>
+            {
+                bool isFirstStep = index == 0;
+
+                bool isLastStep = steps.Count - 1 == index;
+
+                // If this is the first step, we are already standing here - should have access
+                List<ItemOrMapCondition> stepConditions = isFirstStep
+                    ? []
+                    : [.. step.CurrentMap.Access?.Conditions ?? []];
+
+                if (step.Move.ShouldTransition)
                 {
-                    bool isFirstStep = index == 0;
-
-                    bool isLastStep = steps.Count - 1 == index;
-
-                    // If this is the first step, we are already standing here - should have access
-                    List<ItemOrMapCondition> stepConditions = isFirstStep
-                        ? []
-                        : [.. step.CurrentMap.Access?.Conditions ?? []];
-
-                    if (step.Move.ShouldTransition)
+                    // If we are planning to transition to the next map, we should save the requirements for getting there
+                    if (step.CurrentMap.Interactions.Transition?.Conditions is not null)
                     {
-                        // If we are planning to transition to the next map, we should save the requirements for getting there
-                        if (step.CurrentMap.Interactions.Transition?.Conditions is not null)
-                        {
-                            stepConditions =
-                            [
-                                .. stepConditions.Union(
-                                    step.CurrentMap.Interactions.Transition.Conditions
-                                ),
-                            ];
-                        }
+                        stepConditions =
+                        [
+                            .. stepConditions.Union(
+                                step.CurrentMap.Interactions.Transition.Conditions
+                            ),
+                        ];
                     }
-
-                    if (isLastStep && step.NewMap.Access.Conditions?.Count > 0)
-                    {
-                        stepConditions = [.. stepConditions.Union(step.NewMap.Access.Conditions)];
-                    }
-
-                    isFirstStep = false;
-
-                    return stepConditions;
                 }
-            )
-            .ToList();
+
+                if (isLastStep && step.NewMap.Access.Conditions?.Count > 0)
+                {
+                    stepConditions = [.. stepConditions.Union(step.NewMap.Access.Conditions)];
+                }
+
+                isFirstStep = false;
+
+                return stepConditions;
+            }
+        );
 
         foreach (var condition in conditions)
         {
@@ -728,10 +725,9 @@ public class NavigationService
 
                 return result;
             })
-            .Where(item => item.TeleportEffect is not null)
-            .ToList();
+            .Where(item => item.TeleportEffect is not null);
 
-        if (eligibleTeleportPotions.Count > 0)
+        if (eligibleTeleportPotions.Any())
         {
             var potionsWithDistances = eligibleTeleportPotions
                 .Select(item =>
@@ -749,11 +745,7 @@ public class NavigationService
 
                     return (item, resultWithTeleportPotion, teleportToDestinationDistance);
                 })
-                .ToList();
-
-            potionsWithDistances.Sort(
-                (a, b) => a.teleportToDestinationDistance - b.teleportToDestinationDistance
-            );
+                .OrderBy(potion => potion.teleportToDestinationDistance);
 
             var bestCandidate = potionsWithDistances.FirstOrDefault();
 

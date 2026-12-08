@@ -1147,16 +1147,14 @@ public class PlayerCharacter
             // This isn't pretty, but might help catch some issues
             // await PlayerActionService.DepositAllItems();
 
-            var potionsToEquip = request
-                .Where(itemRequest =>
-                {
-                    var matchingItem = GameState.ItemsDict[itemRequest.Code];
+            var potionsToEquip = request.Where(itemRequest =>
+            {
+                var matchingItem = GameState.ItemsDict[itemRequest.Code];
 
-                    return matchingItem.Type == "utility";
-                })
-                .ToList();
+                return matchingItem.Type == "utility";
+            });
 
-            if (potionsToEquip.Count > 0)
+            if (potionsToEquip.Any())
             {
                 List<(string SlotName, string ItemCode, int Amount)> slots =
                 [
