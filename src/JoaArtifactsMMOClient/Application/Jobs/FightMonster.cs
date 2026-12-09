@@ -786,7 +786,7 @@ public class FightMonster : CharacterJob
         var obtainPotionJobs = await ObtainSuitablePotions.GetAcquirePotionJobs(
             Character,
             gameState,
-            ObtainSuitablePotions.GetPotionsToObtain(Character),
+            ObtainSuitablePotions.GetAmountOfPotionsToObtain(Character),
             monster
         );
 

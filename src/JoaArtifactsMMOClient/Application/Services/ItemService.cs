@@ -1013,6 +1013,18 @@ public static class ItemService
 
         return toolEffect;
     }
+
+    public static bool CanCraftItem(ItemSchema item, PlayerCharacter character)
+    {
+        if (item.Craft is null)
+        {
+            return true;
+        }
+
+        int skillLevel = character.GetSkillLevel(item.Craft.Skill);
+
+        return skillLevel >= item.Craft.Level;
+    }
 }
 
 public record BestFightItemsResult

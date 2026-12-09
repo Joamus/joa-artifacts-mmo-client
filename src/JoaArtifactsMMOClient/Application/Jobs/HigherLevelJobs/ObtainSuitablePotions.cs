@@ -43,7 +43,7 @@ public class ObtainSuitablePotions : CharacterJob
         var jobs = await GetAcquirePotionJobs(
             Character,
             gameState,
-            GetPotionsToObtain(Character),
+            GetAmountOfPotionsToObtain(Character),
             Monster
         );
 
@@ -58,7 +58,7 @@ public class ObtainSuitablePotions : CharacterJob
         return new None();
     }
 
-    public static int GetPotionsToObtain(PlayerCharacter character)
+    public static int GetAmountOfPotionsToObtain(PlayerCharacter character)
     {
         // We want to ensure that we don't fill our inventory
         // int inventorySpaceLeft = character.GetAvailableInventorySpace();
@@ -93,9 +93,7 @@ public class ObtainSuitablePotions : CharacterJob
                 continue;
             }
 
-            var canCraftItem =
-                item.Craft?.Skill == Skill.Alchemy
-                && character.Schema.AlchemyLevel >= item.Craft.Level;
+            bool canCraftItem = ItemService.CanCraftItem(item, character);
 
             int amountInBank =
                 bankItemsResponse.FirstOrDefault(bankItem => bankItem.Code == item.Code)?.Quantity

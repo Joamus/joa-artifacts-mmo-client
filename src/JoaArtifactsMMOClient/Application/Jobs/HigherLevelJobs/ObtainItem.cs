@@ -1389,6 +1389,11 @@ public class ObtainItem : CharacterJob
         IEnumerable<ItemInInventory> obtainablePotions = gameState
             .UtilityItemsDict.Select(item =>
             {
+                if (!ItemService.CanCraftItem(item.Value, character))
+                {
+                    return null;
+                }
+
                 bool isItemEventRelated = ItemService.DoesItemNeedEventMaterials(
                     item.Value,
                     gameState
