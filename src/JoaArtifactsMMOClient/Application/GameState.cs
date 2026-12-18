@@ -294,7 +294,7 @@ public class GameState
             foreach (var item in result.Data)
             {
                 items.Add(item);
-                itemsDict.Add(item.Code, item);
+                itemsDict.TryAdd(item.Code, item);
             }
 
             if (result.Data.Count == 0)
