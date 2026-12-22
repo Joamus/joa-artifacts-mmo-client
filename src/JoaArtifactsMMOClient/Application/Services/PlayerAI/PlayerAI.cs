@@ -108,15 +108,15 @@ public class PlayerAI
                 ?? await EnsureTools()
                 ?? (END_OF_SEASON ? await GetAchievementHuntingJob() : null)
                 // Support characters should have the chores higher up in their prio list
-                ?? (Character.CharacterConfig.SupportRole ? await GetChoreJob() : null)
                 ?? await EnsureBag()
-                ?? (!END_OF_SEASON ? await GetAchievementHuntingJob() : null)
+                ?? (Character.CharacterConfig.SupportRole ? await GetChoreJob() : null)
                 ?? await GetMonsterJobIfCanCertainlyBeDone(true)
                 ?? await GetRoleJob()
                 ?? await EnsureFightEquipment()
                 ?? await GetIndividualHighPrioJob()
                 ?? GetSkillJob()
                 ?? await GetChoreJob()
+                ?? (!END_OF_SEASON ? await GetAchievementHuntingJob() : null)
                 ?? await GetIndividualLowPrioJob();
 
             Logger.LogInformation(
