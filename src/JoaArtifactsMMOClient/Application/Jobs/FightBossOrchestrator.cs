@@ -1040,6 +1040,8 @@ public class FightBossOrchestrator
             {
                 job.onAfterSuccessEndHook = async () =>
                 {
+                    EquipmentSlot itemInSlot = character.GetEquipmentSlot(item.Slot);
+
                     await character.EquipItem(
                         new EquipRequest
                         {
@@ -1048,6 +1050,12 @@ public class FightBossOrchestrator
                             Slot = item.Slot,
                         }
                     );
+                    
+                    if (itemInSlot.Quantity > 0)
+                    {
+                        await character.NavigateTo("bank");
+                        await character.DepositBankItem([ new WithdrawOrDepositItemRequest { Code = itemInSlot.Code, Quantity = itemInSlot.Quantity }]);
+                    }
                 };
 
                 allJobs.Add(job);
