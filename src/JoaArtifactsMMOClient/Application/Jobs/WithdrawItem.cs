@@ -61,6 +61,12 @@ public class WithdrawItem : CharacterJob
             var withdrawResult = await Character.WithdrawBankItem(
                 [new WithdrawOrDepositItemRequest { Code = Code!, Quantity = amountToWithdraw }]
             );
+
+            if (withdrawResult.IsT0)
+            {
+                return withdrawResult.AsT0;
+            }
+
             // There can be a clash
             if (withdrawResult.Value is None)
             {
