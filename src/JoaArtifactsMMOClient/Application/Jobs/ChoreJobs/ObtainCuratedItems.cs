@@ -14,24 +14,24 @@ public class ObtainCuratedItems : CharacterJob, ICharacterChoreJob
     List<CuratedItem> CuratedItems { get; set; } =
     [
         new CuratedItem { Code = "healing_rune", Quantity = 5 },
-        new CuratedItem { Code = "lifesteal_rune", Quantity = 3 },
-        new CuratedItem { Code = "burn_rune", Quantity = 3 },
+        new CuratedItem { Code = "lifesteal_rune", Quantity = 1 },
+        new CuratedItem { Code = "burn_rune", Quantity = 1 },
         new CuratedItem { Code = "protection_rune", Quantity = 1 },
         new CuratedItem { Code = "lost_world_map", Quantity = 5 },
         new CuratedItem { Code = "perfect_pearl", Quantity = 5 },
         // new CuratedItem { Code = "cultist_cloak", Quantity = 5 },
-        new CuratedItem { Code = "healing_aura_rune", Quantity = 5 },
-        new CuratedItem { Code = "vampiric_rune", Quantity = 5 },
+        new CuratedItem { Code = "healing_aura_rune", Quantity = 1 },
+        new CuratedItem { Code = "vampiric_rune", Quantity = 1 },
         new CuratedItem
         {
             Code = "greater_healing_rune",
-            Quantity = 5,
+            Quantity = 2,
             Superseeds = ["healing_rune", "healing_aura_rune"],
         },
         new CuratedItem
         {
             Code = "greater_lifesteal_rune",
-            Quantity = 3,
+            Quantity = 2,
             Superseeds = ["lifesteal_rune"],
         },
         new CuratedItem
