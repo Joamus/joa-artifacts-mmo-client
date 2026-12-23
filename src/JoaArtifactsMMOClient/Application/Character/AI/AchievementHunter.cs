@@ -1,11 +1,11 @@
 using Application.ArtifactsApi.Schemas.Responses;
 using Application.Character;
 using Application.Jobs;
-using OneOf.Types;
+using JoaArtifactsMMOClient.Application.Game;
 
 namespace Application.Services;
 
-public class AchievementHuntingService
+public class AchievementHunter
 {
     public bool HasDoneItemTask { get; private set; }
     ILogger Logger { get; init; }
@@ -16,7 +16,7 @@ public class AchievementHuntingService
 
     Dictionary<string, AssignedAchievementHunt> AchievementHuntsRecentlyAssigned = [];
 
-    public AchievementHuntingService(ILogger logger, GameState gameState)
+    public AchievementHunter(ILogger logger, GameState gameState)
     {
         Logger = logger;
         this.gameState = gameState;
@@ -135,7 +135,7 @@ public class AchievementHuntingService
 
                     bool shouldComplete =
                         matchingAccountAchievement is null
-                        || !AchievementService.IsAchievementCompleted(matchingAccountAchievement);
+                        || !AchievementTracker.IsAchievementCompleted(matchingAccountAchievement);
 
                     if (!shouldComplete)
                     {
@@ -335,7 +335,7 @@ public class AchievementHuntingService
                 amountPossible = neededProgress;
             }
 
-            var job = ItemService.GetObtainOrCraftForJob(
+            var job = Items.GetObtainOrCraftForJob(
                 character,
                 gameState,
                 matchingItem,

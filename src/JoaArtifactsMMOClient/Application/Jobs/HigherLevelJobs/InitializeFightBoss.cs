@@ -2,6 +2,7 @@ using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Errors;
 using Application.Jobs.Orchestrators;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 

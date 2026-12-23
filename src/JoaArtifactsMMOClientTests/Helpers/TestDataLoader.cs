@@ -19,6 +19,6 @@ public static class TestDataLoader
 
         string json = File.ReadAllText(path);
 
-        return JsonSerializer.Deserialize<T>(json, ApiRequester.getJsonOptions())!;
+        return JsonSerializer.Deserialize<T>(json, ApiRequester.JsonOptions)!;
     }
 }

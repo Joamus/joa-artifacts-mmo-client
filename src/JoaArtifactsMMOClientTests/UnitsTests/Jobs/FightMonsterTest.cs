@@ -6,6 +6,7 @@ using Application.Records;
 using Application.Services.ApiServices;
 using Applicaton.Services.FightSimulator;
 using Infrastructure;
+using JoaArtifactsMMOClient.Application.Game;
 using JoaArtifactsMMOClientTests.Helpers;
 using NSubstitute;
 using NSubstitute.Extensions;
@@ -17,7 +18,7 @@ public class FightMonsterTest
     )]
     public async Task GetBetterItemsToWithdraw_ShouldWithdrawItemsFromBank()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var monster = gameState.MonstersDict["flying_snake"];
 
@@ -33,14 +34,14 @@ public class FightMonsterTest
             new DropSchema { Code = "snakeskin_legs_armor", Quantity = 1 },
         ];
 
-        character.Schema = PlayerActionService.SimulateItemEquip(
+        character.Schema = PlayerActions.SimulateItemEquip(
             character.Schema,
             null,
             weapon,
             "WeaponSlot",
             1
         );
-        character.Schema = PlayerActionService.SimulateItemEquip(
+        character.Schema = PlayerActions.SimulateItemEquip(
             character.Schema,
             null,
             armor,

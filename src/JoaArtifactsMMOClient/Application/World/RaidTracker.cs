@@ -1,25 +1,21 @@
-using System.Collections;
 using Application.ArtifactsApi.Schemas;
-using Application.ArtifactsApi.Schemas.Responses;
-using Application.Character;
-using Application.Errors;
-using Application.Records;
 using Application.Services.ApiServices;
+using JoaArtifactsMMOClient.Application.Game;
 
 namespace Application.Services;
 
-public class RaidService
+public class RaidTracker
 {
     public bool HasDoneItemTask { get; private set; }
     public AccountRequester AccountRequester { get; init; }
-    private readonly ILogger<RaidService> Logger;
+    private readonly ILogger<RaidTracker> Logger;
     private GameState GameState { get; set; }
     public List<RaidSchema> Raids { get; set; } = [];
     public Dictionary<string, RaidSchema> RaidsMonsterDict { get; set; } = [];
     public RaidSchema? RelevantRaidComingUpInSomeHoursOrActive { get; private set; }
 
-    public RaidService(
-        ILogger<RaidService> logger,
+    public RaidTracker(
+        ILogger<RaidTracker> logger,
         AccountRequester accountRequester,
         GameState gameState
     )
@@ -83,7 +79,7 @@ public class RaidService
             var matchingMonster = GameState.MonstersDict[raid.Monster];
 
             // A monster/raid boss can be above max level
-            int monsterLevelToCompareTo = MonsterService.GetCappedLevel(matchingMonster.Level);
+            int monsterLevelToCompareTo = Calculations.GetCappedLevel(matchingMonster.Level);
 
             return levelRange.Highest >= monsterLevelToCompareTo;
         });

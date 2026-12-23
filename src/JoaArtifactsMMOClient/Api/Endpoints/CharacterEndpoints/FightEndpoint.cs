@@ -1,5 +1,5 @@
-using Application;
 using Application.Jobs;
+using JoaArtifactsMMOClient.Application.Game;
 
 namespace Api.Endpoints;
 

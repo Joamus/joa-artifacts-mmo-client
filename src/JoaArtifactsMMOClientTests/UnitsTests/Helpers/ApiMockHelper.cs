@@ -4,12 +4,14 @@ using Application.ArtifactsApi.Schemas.Responses;
 using Application.Character;
 using Application.Services.ApiServices;
 using Infrastructure;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 
 namespace JoaArtifactsMMOClientTests.Helpers;
 
-public static class ServiceHelper
+public static class ApiMockHelper
 {
     public static ApiRequester GetTestApiRequester()
     {
@@ -147,6 +149,17 @@ public static class ServiceHelper
         GameState = gameState;
 
         return GameState;
+    }
+
+    public static BankDetails GetMockedBankDetails()
+    {
+        return new BankDetails
+        {
+            Slots = 100,
+            Expansions = 100,
+            NextExpansionCost = 0,
+            Gold = 0,
+        };
     }
 
     private static List<T> FirstPageOnly<T>(int pageNumber, List<T> data) =>

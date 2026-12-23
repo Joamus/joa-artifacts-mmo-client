@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using Application.ArtifactsApi.Schemas;
-using Application.ArtifactsApi.Schemas.Requests;
 using Application.Character;
 using Application.Dtos;
 using Application.Errors;
@@ -8,6 +6,7 @@ using Application.Jobs.Chores;
 using Application.Services;
 using Applicaton.Jobs;
 using Applicaton.Jobs.Chores;
+using JoaArtifactsMMOClient.Application.Game;
 using Microsoft.OpenApi.Extensions;
 using OneOf;
 using OneOf.Types;
@@ -64,14 +63,14 @@ public class GambleTasksCoins : CharacterJob, ICharacterChoreJob
             return [];
         }
 
-        int amountOfGambles = amountOfTasksCoinsToWithdraw / ItemService.GambleTasksCoinsPrice;
+        int amountOfGambles = amountOfTasksCoinsToWithdraw / Items.GambleTasksCoinsPrice;
 
         if (amountOfGambles > 1)
         {
             var job = new WithdrawItem(
                 Character,
                 gameState,
-                ItemService.TasksCoin,
+                Items.TasksCoin,
                 amountOfTasksCoinsToWithdraw,
                 false
             )
@@ -94,10 +93,7 @@ public class GambleTasksCoins : CharacterJob, ICharacterChoreJob
                                     )
                                     .AsT1.First();
 
-                                return (
-                                    master,
-                                    NavigationService.GetDistanceFromNavigationSteps(steps)
-                                );
+                                return (master, Navigator.GetDistanceFromNavigationSteps(steps));
                             }
                         )
                         .ToList();
@@ -107,8 +103,8 @@ public class GambleTasksCoins : CharacterJob, ICharacterChoreJob
                     var closestTaskMaster = distances.First().master;
 
                     while (
-                        (Character.GetItemFromInventory(ItemService.TasksCoin)?.Quantity ?? 0)
-                        >= ItemService.GambleTasksCoinsPrice
+                        (Character.GetItemFromInventory(Items.TasksCoin)?.Quantity ?? 0)
+                        >= Items.GambleTasksCoinsPrice
                     )
                     {
                         await Character.NavigateTo(closestTaskMaster);
@@ -195,7 +191,7 @@ public class GambleTasksCoins : CharacterJob, ICharacterChoreJob
         var bankResponse = await gameState.Services.BankItemCache.GetBankItems(Character);
 
         int amountInBank =
-            bankResponse.FirstOrDefault(item => item.Code == ItemService.TasksCoin)?.Quantity ?? 0;
+            bankResponse.FirstOrDefault(item => item.Code == Items.TasksCoin)?.Quantity ?? 0;
 
         int amountAboveThreshold =
             amountInBank > JobParams.MinimumCoinsThreshold
@@ -204,9 +200,9 @@ public class GambleTasksCoins : CharacterJob, ICharacterChoreJob
 
         int amountOfGambles =
             Math.Min(Character.GetAvailableInventorySpace(), amountAboveThreshold)
-            / ItemService.GambleTasksCoinsPrice;
+            / Items.GambleTasksCoinsPrice;
 
-        return amountOfGambles * ItemService.GambleTasksCoinsPrice;
+        return amountOfGambles * Items.GambleTasksCoinsPrice;
     }
 
     static GambleTasksCoinsParams GetJobParams(ChorePriority priority)

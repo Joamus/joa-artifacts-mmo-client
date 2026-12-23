@@ -25,7 +25,7 @@ public class FifoSemaphore
     {
         var tcs = new TaskCompletionSource<bool>();
         queue.Enqueue(tcs);
-        semaphore
+        _ = semaphore
             .WaitAsync()
             .ContinueWith(t =>
             {

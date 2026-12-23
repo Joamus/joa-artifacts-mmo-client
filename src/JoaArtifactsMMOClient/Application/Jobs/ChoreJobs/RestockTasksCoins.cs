@@ -3,6 +3,7 @@ using Application.Errors;
 using Application.Jobs.Chores;
 using Application.Services;
 using Applicaton.Jobs.Chores;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -127,8 +128,7 @@ public class RestockTasksCoins : CharacterJob, ICharacterChoreJob
     {
         var bankResponse = await gameState.Services.BankItemCache.GetBankItems(Character);
 
-        return bankResponse.FirstOrDefault(item => item.Code == ItemService.TasksCoin)?.Quantity
-            ?? 0;
+        return bankResponse.FirstOrDefault(item => item.Code == Items.TasksCoin)?.Quantity ?? 0;
     }
 
     public bool ShouldRestock(int amountOfTasksCoins)

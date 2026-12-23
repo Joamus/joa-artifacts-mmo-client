@@ -3,6 +3,7 @@ using Application.Character;
 using Application.Dtos;
 using Application.Errors;
 using Application.Services;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -52,14 +53,13 @@ public class DoTaskUntilObtainedItem : CharacterJob
             return new None();
         }
 
-        if (Code != ItemService.TasksCoin)
+        if (Code != Items.TasksCoin)
         {
             int tasksCoinsInInventory =
-                Character.GetItemFromInventory(ItemService.TasksCoin)?.Quantity ?? 0;
+                Character.GetItemFromInventory(Items.TasksCoin)?.Quantity ?? 0;
 
             int tasksCoinsInBank =
-                bankResponse.FirstOrDefault(item => item.Code == ItemService.TasksCoin)?.Quantity
-                ?? 0;
+                bankResponse.FirstOrDefault(item => item.Code == Items.TasksCoin)?.Quantity ?? 0;
 
             int priceToBuyItem =
                 (int)gameState.NpcItemsDict.GetValueOrNull(Code)!.BuyPrice! * Amount;
@@ -74,7 +74,7 @@ public class DoTaskUntilObtainedItem : CharacterJob
                     // Just to be careful
                     gameState.Services.BankItemCache.ReserveItem(
                         Character,
-                        ItemService.TasksCoin,
+                        Items.TasksCoin,
                         amountNeededFromBank
                     );
 
@@ -82,7 +82,7 @@ public class DoTaskUntilObtainedItem : CharacterJob
                         [
                             new WithdrawOrDepositItemRequest
                             {
-                                Code = ItemService.TasksCoin,
+                                Code = Items.TasksCoin,
                                 Quantity = amountNeededFromBank,
                             },
                         ]
@@ -90,7 +90,7 @@ public class DoTaskUntilObtainedItem : CharacterJob
 
                     gameState.Services.BankItemCache.RemoveReservation(
                         Character,
-                        ItemService.TasksCoin,
+                        Items.TasksCoin,
                         amountNeededFromBank
                     );
 

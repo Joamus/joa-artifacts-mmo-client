@@ -63,8 +63,8 @@ public class CraftinServiceTest
 
         int skillLevel = 15;
 
-        var lowLevelItemResult = CraftingService.GetXpForCraftingItem(skillLevel, testAirDagger);
-        var highLevelItemResult = CraftingService.GetXpForCraftingItem(skillLevel, testEarthDagger);
+        var lowLevelItemResult = Crafting.GetXpForCraftingItem(skillLevel, testAirDagger);
+        var highLevelItemResult = Crafting.GetXpForCraftingItem(skillLevel, testEarthDagger);
 
         Assert.True(lowLevelItemResult < highLevelItemResult);
     }

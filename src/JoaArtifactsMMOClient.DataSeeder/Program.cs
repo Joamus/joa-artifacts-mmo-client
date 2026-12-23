@@ -8,6 +8,7 @@ using System.Text.Json;
 using Application;
 using Application.Services.ApiServices;
 using Infrastructure;
+using JoaArtifactsMMOClient.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -115,7 +116,7 @@ async Task FetchAndSave<T>(string fileName, Func<Task<T>> fetch)
 
     T data = await fetch();
 
-    string json = JsonSerializer.Serialize(data, ApiRequester.getJsonOptions());
+    string json = JsonSerializer.Serialize(data, ApiRequester.JsonOptions);
     string path = Path.Combine(outputDir, fileName);
 
     await File.WriteAllTextAsync(path, json);

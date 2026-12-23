@@ -2,6 +2,7 @@ using Application;
 using Application.Artifacts.Schemas;
 using Application.ArtifactsApi.Schemas;
 using Application.Jobs;
+using JoaArtifactsMMOClient.Application.Game;
 using JoaArtifactsMMOClientTests.Helpers;
 
 namespace JoaArtifactsMMOClientTests;
@@ -13,7 +14,7 @@ public class ObtainItemTest
     )]
     public void CalculateObtainItemIterationsTest_10_IronBars_150_InventorySpace()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
         var character = PlayerCharacterHelper.GetFighterCharacter(gameState, 1);
         character.Schema.InventoryMaxItems = 150;
 
@@ -34,7 +35,7 @@ public class ObtainItemTest
     )]
     public void CalculateObtainItemIterationsTest_10_IronBars_100_InventorySpace()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
         var character = PlayerCharacterHelper.GetFighterCharacter(gameState, 1);
         character.Schema.InventoryMaxItems = 100;
 
@@ -55,7 +56,7 @@ public class ObtainItemTest
     )]
     public void CalculateObtainItemIterationsTest_13_IronBars_100_InventorySpace()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
         var character = PlayerCharacterHelper.GetFighterCharacter(gameState, 1);
         character.Schema.InventoryMaxItems = 100;
 

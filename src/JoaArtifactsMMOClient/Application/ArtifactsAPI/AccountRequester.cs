@@ -2,9 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Responses;
-using Application.Character;
 using Infrastructure;
-using Microsoft.AspNetCore.Mvc.Formatters;
 
 namespace Application.Services.ApiServices;
 
@@ -31,10 +29,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<CharactersResponse>(
-            result,
-            ApiRequester.getJsonOptions()
-        )!;
+        return JsonSerializer.Deserialize<CharactersResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public async Task<CharacterResponse> GetCharacter(string name)
@@ -43,10 +38,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<CharacterResponse>(
-            result,
-            ApiRequester.getJsonOptions()
-        )!;
+        return JsonSerializer.Deserialize<CharacterResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public virtual async Task<ItemsResponse> GetItems(int pageNumber = 1)
@@ -57,7 +49,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<ItemsResponse>(result, ApiRequester.getJsonOptions())!;
+        return JsonSerializer.Deserialize<ItemsResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public virtual async Task<ResourceResponse> GetResources(int pageNumber = 1)
@@ -68,7 +60,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<ResourceResponse>(result, ApiRequester.getJsonOptions())!;
+        return JsonSerializer.Deserialize<ResourceResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public virtual async Task<NpcResponse> GetNpcs(int pageNumber = 1)
@@ -79,7 +71,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<NpcResponse>(result, ApiRequester.getJsonOptions())!;
+        return JsonSerializer.Deserialize<NpcResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public virtual async Task<MonstersResponse> GetMonsters(int pageNumber = 1)
@@ -90,7 +82,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<MonstersResponse>(result, ApiRequester.getJsonOptions())!;
+        return JsonSerializer.Deserialize<MonstersResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public virtual async Task<DailySeasonalOfferingsResponse> GetDailySeasonalOfferings(
@@ -103,7 +95,7 @@ public class AccountRequester
 
         return JsonSerializer.Deserialize<DailySeasonalOfferingsResponse>(
             result,
-            ApiRequester.getJsonOptions()
+            ApiRequester.JsonOptions
         )!;
     }
 
@@ -113,10 +105,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<PendingItemsResponse>(
-            result,
-            ApiRequester.getJsonOptions()
-        )!;
+        return JsonSerializer.Deserialize<PendingItemsResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public virtual async Task<MapsResponse> GetMaps(int pageNumber = 1)
@@ -127,7 +116,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<MapsResponse>(result, ApiRequester.getJsonOptions())!;
+        return JsonSerializer.Deserialize<MapsResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public virtual async Task<RaidsResponse> GetRaids(int pageNumber = 1)
@@ -136,7 +125,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<RaidsResponse>(result, ApiRequester.getJsonOptions())!;
+        return JsonSerializer.Deserialize<RaidsResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public async Task<BankItemsResponse> GetBankItems()
@@ -156,7 +145,7 @@ public class AccountRequester
 
             var content = JsonSerializer.Deserialize<BankItemsResponse>(
                 result,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
 
             if (content.Data.Count == 0)
@@ -192,7 +181,7 @@ public class AccountRequester
 
             var content = JsonSerializer.Deserialize<TasksRewardsResponse>(
                 result,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
 
             if (content.Data.Count == 0)
@@ -226,7 +215,7 @@ public class AccountRequester
 
             var content = JsonSerializer.Deserialize<TasksListsResponse>(
                 result,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
 
             if (content.Data.Count == 0)
@@ -251,10 +240,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<BankDetailsResponse>(
-            result,
-            ApiRequester.getJsonOptions()
-        )!;
+        return JsonSerializer.Deserialize<BankDetailsResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public virtual async Task<NpcItemsResponse> GetNpcItems(int pageNumber = 1)
@@ -263,7 +249,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<NpcItemsResponse>(result, ApiRequester.getJsonOptions())!;
+        return JsonSerializer.Deserialize<NpcItemsResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public async Task<GetAccountAchievementsResponse> GetAccountAchievements(int pageNumber = 1)
@@ -276,7 +262,7 @@ public class AccountRequester
 
         return JsonSerializer.Deserialize<GetAccountAchievementsResponse>(
             result,
-            ApiRequester.getJsonOptions()
+            ApiRequester.JsonOptions
         )!;
     }
 
@@ -290,7 +276,7 @@ public class AccountRequester
 
         return JsonSerializer.Deserialize<GetAchievementsResponse>(
             result,
-            ApiRequester.getJsonOptions()
+            ApiRequester.JsonOptions
         )!;
     }
 
@@ -300,10 +286,7 @@ public class AccountRequester
 
         var result = await response.Content.ReadAsStringAsync();
 
-        return JsonSerializer.Deserialize<GetAllEventsResponse>(
-            result,
-            ApiRequester.getJsonOptions()
-        )!;
+        return JsonSerializer.Deserialize<GetAllEventsResponse>(result, ApiRequester.JsonOptions)!;
     }
 
     public virtual async Task<GetActiveEventsResponse> GetActiveEvents(int pageNumber = 1)
@@ -314,7 +297,7 @@ public class AccountRequester
 
         return JsonSerializer.Deserialize<GetActiveEventsResponse>(
             result,
-            ApiRequester.getJsonOptions()
+            ApiRequester.JsonOptions
         )!;
     }
 
@@ -328,7 +311,7 @@ public class AccountRequester
 
         return JsonSerializer.Deserialize<CharacterSeasonalOfferingsResponse>(
             result,
-            ApiRequester.getJsonOptions()
+            ApiRequester.JsonOptions
         )!;
     }
 
@@ -346,7 +329,7 @@ public class AccountRequester
 
         return JsonSerializer.Deserialize<GenericCharacterResponse>(
             result,
-            ApiRequester.getJsonOptions()
+            ApiRequester.JsonOptions
         )!;
     }
 
@@ -364,7 +347,7 @@ public class AccountRequester
 
         return JsonSerializer.Deserialize<GenericCharacterResponse>(
             result,
-            ApiRequester.getJsonOptions()
+            ApiRequester.JsonOptions
         )!;
     }
 }

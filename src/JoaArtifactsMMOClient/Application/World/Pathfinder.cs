@@ -4,7 +4,7 @@ using OneOf;
 
 namespace Application.Services;
 
-public class PathfindingService
+public class Pathfinder
 {
     public Dictionary<int, Zone> MapIdToZoneMap { get; set; }
 
@@ -14,20 +14,20 @@ public class PathfindingService
     CoordList CoordList { get; set; }
 
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
-    static PathfindingService _pathFindingService { get; set; }
+    static Pathfinder _pathFindingService { get; set; }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
 
-    public static PathfindingService GetInstance(List<MapSchema> maps)
+    public static Pathfinder GetInstance(List<MapSchema> maps)
     {
         if (_pathFindingService is null)
         {
-            _pathFindingService = new PathfindingService(maps);
+            _pathFindingService = new Pathfinder(maps);
         }
 
         return _pathFindingService;
     }
 
-    PathfindingService(List<MapSchema> maps)
+    Pathfinder(List<MapSchema> maps)
     {
         CoordList coordList = new(maps);
 

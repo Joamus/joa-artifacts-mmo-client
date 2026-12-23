@@ -1,13 +1,12 @@
-using System.Collections.Frozen;
-using Application.Artifacts.Schemas;
 using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Jobs;
+using JoaArtifactsMMOClient.Application.Game;
 using Microsoft.OpenApi.Extensions;
 
 namespace Application.Services;
 
-public class SeasonalOfferingService
+public class SeasonalOfferingPlanner
 {
     GameState gameState { get; init; }
     ILogger Logger { get; init; }
@@ -15,7 +14,7 @@ public class SeasonalOfferingService
 
     const string AFavoredChampion = "a_favored_champion";
 
-    public SeasonalOfferingService(ILogger logger, GameState gameState)
+    public SeasonalOfferingPlanner(ILogger logger, GameState gameState)
     {
         Logger = logger;
         this.gameState = gameState;
@@ -253,9 +252,7 @@ public class SeasonalOfferingService
             return true;
         }
 
-        var skill = SkillService.GetSkillFromName(
-            category.GetDisplayName().FromPascalToSnakeCase()
-        );
+        var skill = Skills.GetSkillFromName(category.GetDisplayName().FromPascalToSnakeCase());
 
         // Should not happen
         if (skill is null)

@@ -1,6 +1,3 @@
-using System.Linq.Expressions;
-using System.Net;
-using Application.Artifacts.Schemas;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Requests;
 using Application.ArtifactsApi.Schemas.Responses;
@@ -10,13 +7,13 @@ using Application.Jobs;
 using Application.Jobs.Orchestrators;
 using Application.Records;
 using Applicaton.Services.FightSimulator;
-using Microsoft.AspNetCore.Mvc;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
 namespace Application.Services;
 
-public class EquipmentService
+public static class Equipment
 {
     const int ITEM_LEVEL_BUFFER = 5;
 
@@ -111,7 +108,7 @@ public class EquipmentService
             await character.PlayerActionService.GetObtainablePotions(character, gameState)
         );
 
-        List<ItemInInventory> availableItems = ItemService.MergeItemEntries(
+        List<ItemInInventory> availableItems = Items.MergeItemEntries(
             [
                 .. obtainablePotions.Union(
                     bankItems
@@ -155,7 +152,7 @@ public class EquipmentService
                 {
                     continue;
                 }
-                if (!ItemService.CanUseItem(item, character.Schema, gameState))
+                if (!Items.CanUseItem(item, character.Schema, gameState))
                 {
                     continue;
                 }
@@ -200,9 +197,9 @@ public class EquipmentService
                 }
             }
         }
-        var relevantMonsters = FightSimulator.GetRelevantMonstersForCharacter(character, gameState);
+        var relevantMonsters = FightSim.GetRelevantMonstersForCharacter(character, gameState);
 
-        List<ItemInInventory> itemPoolForSims = ItemService.MergeItemEntries(
+        List<ItemInInventory> itemPoolForSims = Items.MergeItemEntries(
             items
                 .Select(item => new ItemInInventory
                 {
@@ -212,7 +209,7 @@ public class EquipmentService
                 .Union(availableItems)
                 .ToList()
         );
-        var fightSimsForMonsters = FightSimulator.GetBestFightSimResultsForMonsters(
+        var fightSimsForMonsters = FightSim.GetBestFightSimResultsForMonsters(
             character,
             gameState,
             itemPoolForSims,
@@ -383,7 +380,7 @@ public class EquipmentService
                         : gameState.ItemsDict[equipmentSlot.Code];
 
                     // Remove the item equipped from the sim, and see the difference
-                    var schemaWithoutItem = PlayerActionService.SimulateItemEquip(
+                    var schemaWithoutItem = PlayerActions.SimulateItemEquip(
                         attackingPlayerSchema,
                         currentItem,
                         otherItem,
@@ -391,7 +388,7 @@ public class EquipmentService
                         1
                     );
 
-                    var simWithoutItem = FightSimulator.CalculateFightOutcome(
+                    var simWithoutItem = FightSim.CalculateFightOutcome(
                         schemaWithoutItem,
                         [],
                         simWithItem.Outcome.Monster,
@@ -508,10 +505,7 @@ public class EquipmentService
     {
         int skilLevel = character.GetSkillLevel(resource.Skill);
 
-        var effect = PlayerActionService.GetBestNonCombatEffectWithLevelDiff(
-            skilLevel,
-            resource.Level
-        );
+        var effect = PlayerActions.GetBestNonCombatEffectWithLevelDiff(skilLevel, resource.Level);
 
         // No reason to get prospecting, if all of the drops have a 100% drop chance
         if (effect == Effect.Prospecting && resource.Drops.All(drop => drop.Rate == 1))
@@ -530,7 +524,7 @@ public class EquipmentService
         // Should make better, but OK for now
         int skilLevel = item.Craft is not null ? character.GetSkillLevel(item.Craft.Skill) : 0;
 
-        string res = PlayerActionService.GetBestNonCombatEffectWithLevelDiff(skilLevel, item.Level);
+        string res = PlayerActions.GetBestNonCombatEffectWithLevelDiff(skilLevel, item.Level);
 
         // Only wisdom works for crafting
         return res == Effect.Wisdom ? Effect.Wisdom : null;
@@ -729,10 +723,10 @@ public class EquipmentService
                         }
 
                         return candidate.Quantity > 0
-                            && ItemService.CanUseItem(candidate.Item, character.Schema, gameState)
+                            && Items.CanUseItem(candidate.Item, character.Schema, gameState)
                             && (
                                 currentEffect is null
-                                || EffectService.IsFirstEffectBetter(candidateEffect, currentEffect)
+                                || Effects.IsFirstEffectBetter(candidateEffect, currentEffect)
                             )
                             && (
                                 !isItemSlotForUniqueItems
@@ -864,11 +858,11 @@ public class EquipmentService
 
     public static int CombatCostIfWinning(FightOutcome outcome)
     {
-        int combatLength = FightEfficiencyCalculator.TotalSecondsCostForFight(outcome);
+        int combatLength = FightEfficiency.TotalSecondsCostForFight(outcome);
 
         int secondsToRest = outcome.AllPlayerParticipants.Sum(player =>
         {
-            int timeToRestSeconds = FightEfficiencyCalculator.GetTimeToRest(
+            int timeToRestSeconds = FightEfficiency.GetTimeToRest(
                 player.OriginalMaxHp,
                 player.Entity.Hp
             );
@@ -881,7 +875,7 @@ public class EquipmentService
 
     public static int CombatCostIfLosing(FightOutcome outcome)
     {
-        int combatLength = FightEfficiencyCalculator.TotalSecondsCostForFight(outcome);
+        int combatLength = FightEfficiency.TotalSecondsCostForFight(outcome);
 
         float monsterHpLostPercentage = Math.Max(1, (float)outcome.MonsterHp / outcome.Monster.Hp);
 
@@ -977,7 +971,7 @@ public class EquipmentService
             .GetItemsFromInventory()
             .Select(item =>
             {
-                if (!ItemService.IsEquipment(item.Type))
+                if (!Items.IsEquipment(item.Type))
                 {
                     return null;
                 }
@@ -1002,7 +996,7 @@ public class EquipmentService
 
             var itemInInventoryEffect = item.MatchingEffect;
 
-            var itemSlotsTheItemFits = ItemService.GetItemSlotsFromItemType(itemInInventory.Type);
+            var itemSlotsTheItemFits = Items.GetItemSlotsFromItemType(itemInInventory.Type);
 
             // For now we assume that items that can fit in multiple slots, e.g. ring 1, 2, 3, etc won't have these effects.
             // It would be cool to be able to handle it, but it will mean that we have to swap around items potentially, etc.
@@ -1011,7 +1005,7 @@ public class EquipmentService
             if (
                 itemSlotsTheItemFits.Length == 0
                 || itemInInventory.Type == "artifact"
-                    && ItemService.AreArtifactsOverlapping(item.Item.Code, character.Schema)
+                    && Items.AreArtifactsOverlapping(item.Item.Code, character.Schema)
             )
             {
                 continue;
@@ -1041,7 +1035,7 @@ public class EquipmentService
                 // For gathering skills, the lower value, the better, e.g. -10 alchemy means 10% faster gathering
                 if (
                     equippedItemValue is null
-                    || EffectService.IsFirstEffectBetter(itemInInventoryEffect, equippedItemValue)
+                    || Effects.IsFirstEffectBetter(itemInInventoryEffect, equippedItemValue)
                 )
                 {
                     await character.SmartItemEquip(itemInInventory.Code);

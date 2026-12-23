@@ -7,7 +7,8 @@ using Application.Errors;
 using Application.Services;
 using Applicaton.Jobs;
 using Applicaton.Services.FightSimulator;
-using Microsoft.AspNetCore.DataProtection.KeyManagement.Internal;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using Microsoft.OpenApi.Extensions;
 using OneOf;
 using OneOf.Types;
@@ -741,7 +742,7 @@ public class FightBossOrchestrator
             return allReqItemsCanBeWithdrawn.AsT0;
         }
 
-        var result = FightSimulator.SimulateBossFightOutcome(
+        var result = FightSim.SimulateBossFightOutcome(
             character,
             otherCharacters,
             gameState,
@@ -822,7 +823,7 @@ public class FightBossOrchestrator
             .First(simResult => simResult.Schema.Name == character.Name)
             .ItemsToEquip;
 
-        await PlayerActionService.DepositIrrelevantPotionsForFight(
+        await PlayerActions.DepositIrrelevantPotionsForFight(
             character,
             GameState,
             character.Schema,
@@ -1050,11 +1051,19 @@ public class FightBossOrchestrator
                             Slot = item.Slot,
                         }
                     );
-                    
+
                     if (itemInSlot.Quantity > 0)
                     {
                         await character.NavigateTo("bank");
-                        await character.DepositBankItem([ new WithdrawOrDepositItemRequest { Code = itemInSlot.Code, Quantity = itemInSlot.Quantity }]);
+                        await character.DepositBankItem(
+                            [
+                                new WithdrawOrDepositItemRequest
+                                {
+                                    Code = itemInSlot.Code,
+                                    Quantity = itemInSlot.Quantity,
+                                },
+                            ]
+                        );
                     }
                 };
 
@@ -1094,7 +1103,7 @@ public class FightBossOrchestrator
 
             int averageLevel = otherChars.Sum(player => player.Schema.Level) / otherChars.Count;
 
-            int xpForKill = CalculationService.GetXpForFight(
+            int xpForKill = Calculations.GetXpForFight(
                 character,
                 [.. otherChars.Select(player => player.Schema.Level)],
                 monster
@@ -1196,8 +1205,8 @@ public class FightBossOrchestrator
                     if (
                         raid is null
                         || (
-                            !RaidService.RaidIsStartingInAFewMinutesOrActive(raid)
-                            && !RaidService.RaidIsActive(raid)
+                            !RaidTracker.RaidIsStartingInAFewMinutesOrActive(raid)
+                            && !RaidTracker.RaidIsActive(raid)
                         )
                     )
                     {
@@ -1207,18 +1216,16 @@ public class FightBossOrchestrator
 
                 return characterAverageLevelCombinations.Exists(averageLevelCombination =>
                 {
-                    int lowestLevelBound =
-                        averageLevelCombination - CalculationService.LEVEL_DIFF_NO_XP;
+                    int lowestLevelBound = averageLevelCombination - Calculations.LEVEL_DIFF_NO_XP;
 
-                    int highestLevelBound =
-                        averageLevelCombination + CalculationService.LEVEL_DIFF_NO_XP;
+                    int highestLevelBound = averageLevelCombination + Calculations.LEVEL_DIFF_NO_XP;
 
-                    int monsterLevelToCompareTo = MonsterService.GetCappedLevel(monster.Level);
+                    int monsterLevelToCompareTo = Calculations.GetCappedLevel(monster.Level);
 
                     bool isInLevelRange =
                         monsterLevelToCompareTo >= lowestLevelBound
                         && monsterLevelToCompareTo <= highestLevelBound
-                        && CalculationService.DoesActivityGiveXp(
+                        && Calculations.DoesActivityGiveXp(
                             averageLevelCombination,
                             monsterLevelToCompareTo
                         );
@@ -1280,6 +1287,44 @@ public class FightBossOrchestrator
         ];
 
         return combinations;
+    }
+
+    public static async Task<CharacterJob?> GetRaidBossJobIfPossible(
+        PlayerCharacter character,
+        MonsterSchema monster,
+        GameState gameState
+    )
+    {
+        var bestCandidates = GetBestCandidatesToFight(character, gameState);
+
+        bool canFight = (
+            await CanFulfillRequirementsForFightingBoss(
+                character,
+                bestCandidates,
+                gameState,
+                monster
+            )
+        ).ShouldFight;
+
+        if (canFight)
+        {
+            var result = new InitializeFightBoss(
+                new InitializeFightBossJobParams
+                {
+                    Character = character,
+                    GameState = gameState,
+                    OtherCharacters = bestCandidates,
+                    Monster = monster,
+                    AllowUsingMaterialsFromInventory = true,
+                    Amount = 1000,
+                    ItemCode = null,
+                }
+            );
+
+            return result;
+        }
+
+        return null;
     }
 }
 

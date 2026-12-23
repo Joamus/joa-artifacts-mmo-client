@@ -1,6 +1,7 @@
 using Application.Character;
 using Application.Errors;
 using Application.Services;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -48,7 +49,7 @@ public class CompleteTask : CharacterJob
 
         var taskCoinsAmount =
             Character
-                .Schema.Inventory.FirstOrDefault(item => item.Code == ItemService.TasksCoin)
+                .Schema.Inventory.FirstOrDefault(item => item.Code == Items.TasksCoin)
                 ?.Quantity
             ?? 0;
 
@@ -62,7 +63,7 @@ public class CompleteTask : CharacterJob
             int itemAmount = (int)ItemAmount;
 
             if (
-                matchingItem.Currency == ItemService.TasksCoin
+                matchingItem.Currency == Items.TasksCoin
                 && matchingItem.BuyPrice * ItemAmount <= taskCoinsAmount
             )
             {
@@ -77,7 +78,7 @@ public class CompleteTask : CharacterJob
         else if (ItemCode is not null)
         {
             var taskCoins = Character.Schema.Inventory.FirstOrDefault(item =>
-                item.Code == ItemService.TasksCoin
+                item.Code == Items.TasksCoin
             );
 
             if (taskCoinsAmount >= PRICE_OF_EXCHANGE)

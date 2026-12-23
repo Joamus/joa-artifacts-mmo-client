@@ -7,6 +7,7 @@ using Application.Records;
 using Application.Services;
 using Applicaton.Jobs;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -223,14 +224,14 @@ public class FightMonster : CharacterJob
             gameState
         );
 
-        var availableItems = ItemService.MergeItemEntries(
-            ItemService
+        var availableItems = Items.MergeItemEntries(
+            Items
                 .DropSchemaListToItemInInventoryList(bankItems, gameState.ItemsDict)
                 .Union(obtainablePotions)
                 .ToList()
         );
 
-        var fightSimResult = FightSimulator
+        var fightSimResult = FightSim
             .FindBestFightEquipmentIncludingInventory(Character, gameState, monster, availableItems)
             .SimResult;
 
@@ -252,7 +253,7 @@ public class FightMonster : CharacterJob
             Utility2SlotQuantity = 0,
         };
 
-        var fightSimResultWithoutPotions = FightSimulator
+        var fightSimResultWithoutPotions = FightSim
             .FindBestFightEquipmentIncludingInventory(
                 characterCloneWithoutPotions,
                 gameState,
@@ -474,7 +475,7 @@ public class FightMonster : CharacterJob
             // If the item is used in crafting, e.g. apples, we don't want to eat them.
             .Where(item => gameState.CraftingLookupDict.GetValueOrNull(item.Item.Code) is null)
             // We want to eat the worst food first, so we clear up our inventory, assuming that we usually have more bad food than good food
-            .OrderBy(item => ItemService.GetEffect(item.Item, "heal"));
+            .OrderBy(item => Items.GetEffect(item.Item, "heal"));
 
         // Basically take the last one we looped through
         FoodCandidate? candidate = null;
@@ -572,7 +573,7 @@ public class FightMonster : CharacterJob
 
         foreach (var food in foodInInventory)
         {
-            if (ItemService.CanUseItem(food.Item, Character.Schema, gameState))
+            if (Items.CanUseItem(food.Item, Character.Schema, gameState))
             {
                 amountOfSuitableFood += food.Quantity;
             }
@@ -593,7 +594,7 @@ public class FightMonster : CharacterJob
             return false;
         }
 
-        var potionEffectsToSkip = EffectService.GetPotionEffectsToSkip(Character.Schema, monster);
+        var potionEffectsToSkip = Effects.GetPotionEffectsToSkip(Character.Schema, monster);
 
         var utility1 = (
             "Utility1",
@@ -664,7 +665,7 @@ public class FightMonster : CharacterJob
 
         foreach (var potion in potionsInInventory)
         {
-            if (ItemService.CanUseItem(potion.Item, Character.Schema, gameState))
+            if (Items.CanUseItem(potion.Item, Character.Schema, gameState))
             {
                 if (string.IsNullOrEmpty(slot1Equip))
                 {
@@ -712,7 +713,7 @@ public class FightMonster : CharacterJob
 
             int amountOfPossiblePotionsToConsider = gameState.Items.Count(item =>
                 item.Type == "utility"
-                && ItemService.CanUseItem(item, Character.Schema, gameState)
+                && Items.CanUseItem(item, Character.Schema, gameState)
                 && !item.Effects.Exists(effect => potionEffectsToSkip.Contains(effect.Code))
             );
 
@@ -741,21 +742,21 @@ public class FightMonster : CharacterJob
         FightSimResult fightSimResultWithoutPotions
     )
     {
-        List<string> potionEffectsToSkip = EffectService.GetPotionEffectsToSkip(
+        List<string> potionEffectsToSkip = Effects.GetPotionEffectsToSkip(
             Character.Schema,
             monster
         );
 
-        await PlayerActionService.DepositIrrelevantPotionsForFight(
+        await PlayerActions.DepositIrrelevantPotionsForFight(
             Character,
             gameState,
             Character.Schema,
             monster
         );
 
-        if (!EffectService.SimpleIsPreFightPotionWorthUsing(fightSimResultWithoutPotions))
+        if (!Effects.SimpleIsPreFightPotionWorthUsing(fightSimResultWithoutPotions))
         {
-            foreach (var effect in EffectService.preFightEffects)
+            foreach (var effect in Effects.preFightEffects)
             {
                 potionEffectsToSkip.Add(effect);
             }
@@ -907,7 +908,7 @@ public class FightMonster : CharacterJob
                 */
                 if (
                     isHighPrioMonster
-                    || ItemService.IsItemCookedMeat(
+                    || Items.IsItemCookedMeat(
                         gameState.ItemsDict[bestFoodCandidate.Item.Code],
                         gameState
                     )
@@ -923,7 +924,7 @@ public class FightMonster : CharacterJob
                         bestFoodCandidate
                     );
 
-                    int timeToRestSeconds = FightEfficiencyCalculator.GetTimeToRest(
+                    int timeToRestSeconds = FightEfficiency.GetTimeToRest(
                         character.Schema.MaxHp,
                         character.Schema.Hp
                     );
@@ -979,8 +980,8 @@ public class FightMonster : CharacterJob
             gameState
         );
 
-        var availableItems = ItemService.MergeItemEntries(
-            ItemService
+        var availableItems = Items.MergeItemEntries(
+            Items
                 .DropSchemaListToItemInInventoryList(bankItems, gameState.ItemsDict)
                 .Union(obtainablePotions)
                 .ToList()
@@ -1011,7 +1012,7 @@ public class FightMonster : CharacterJob
             );
         }
 
-        var result = FightSimulator
+        var result = FightSim
             .FindBestFightEquipmentIncludingInventory(character, gameState, monster, availableItems)
             .SimResult;
 
@@ -1108,7 +1109,7 @@ public class FightMonster : CharacterJob
         List<ItemInInventory> availableItems
     )
     {
-        var fightSimWithCurrentOutcome = FightSimulator.CalculateFightOutcome(
+        var fightSimWithCurrentOutcome = FightSim.CalculateFightOutcome(
             character.Schema,
             [],
             monster,
@@ -1117,7 +1118,7 @@ public class FightMonster : CharacterJob
 
         if (!fightSimWithCurrentOutcome.ShouldFight)
         {
-            var fightSimResultWithPossibleItems = FightSimulator
+            var fightSimResultWithPossibleItems = FightSim
                 .FindBestFightEquipmentIncludingInventory(
                     character,
                     gameState,
@@ -1175,7 +1176,7 @@ public class FightMonster : CharacterJob
 
                 var item = gameState.ItemsDict[itemCode];
 
-                return ItemService.IsRestorePotion(item);
+                return Items.IsRestorePotion(item);
             }
         );
 
@@ -1189,7 +1190,7 @@ public class FightMonster : CharacterJob
         {
             var schemaWithoutNewPots = character.Schema with { };
 
-            var fightSimAtCurrentHpWithoutPots = FightSimulator.CalculateFightOutcome(
+            var fightSimAtCurrentHpWithoutPots = FightSim.CalculateFightOutcome(
                 schemaWithoutNewPots,
                 [],
                 monster,

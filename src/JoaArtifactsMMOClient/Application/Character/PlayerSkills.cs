@@ -1,18 +1,9 @@
 namespace Application.Character;
 
-public static class PlayerSkill
+public static class PlayerSkills
 {
     public static List<string> AllSkills { get; } =
-        [
-            Weaponcrafting,
-            Gearcrafting,
-            Jewelrycrafting,
-            Mining,
-            Alchemy,
-            Woodcutting,
-            Fishing,
-            Cooking,
-        ];
+    [Weaponcrafting, Gearcrafting, Jewelrycrafting, Mining, Alchemy, Woodcutting, Fishing, Cooking];
 
     public const string Mining = "mining";
 

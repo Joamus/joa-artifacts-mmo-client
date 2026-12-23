@@ -5,6 +5,7 @@ using Application.Character;
 using Application.Errors;
 using Application.Services;
 using Applicaton.Jobs;
+using JoaArtifactsMMOClient.Application.Game;
 using Microsoft.OpenApi.Extensions;
 using OneOf;
 using OneOf.Types;
@@ -73,7 +74,7 @@ public class GatherResourceItem : CharacterJob
                 $"{JobName}: [{Character.Schema.Name}] found {amountInInventory} in inventory - progress {Code} ({ProgressAmount}/{Amount})"
             );
         }
-        var resource = ItemService
+        var resource = Items
             .FindBestResourceToGatherItem(Character, gameState, Code, CanTriggerTraining)
             ?.Resource;
 
@@ -179,37 +180,26 @@ public class GatherResourceItem : CharacterJob
             return new None();
         }
 
-        string gatheringEffectName = SkillService
+        string gatheringEffectName = Skills
             .SkillToGatheringEffect(skill)
             .GetDisplayName()
             .FromPascalToSnakeCase();
 
-        List<string> effectNamesToPrioritze = [gatheringEffectName];
+        List<string> effectNamesToPrioritze = [];
 
-        var bestEffect = EquipmentService.GetBestNonCombatEffectForResource(Character, resource);
+        var bestEffect = Equipment.GetBestNonCombatEffectForResource(Character, resource);
 
         if (bestEffect is not null)
         {
             effectNamesToPrioritze.Add(bestEffect);
         }
 
-        // string gatheringEffectName = SkillService
-        //     .SkillToGatheringEffect(skill)
-        //     .GetDisplayName()
-        //     .FromPascalToSnakeCase();
+        // Reverse order - we want to equip e.g. prospecting first, and then replace with gathering effect
+        effectNamesToPrioritze.Add(gatheringEffectName);
 
-        // await EquipmentService.EquipItemsWithHighestEffect(
-        //     Character,
-        //     gameState,
-        //     gatheringEffectName
-        // );
         foreach (var effectName in effectNamesToPrioritze)
         {
-            await EquipmentService.GetAndEquipAvailableItemsWithEffect(
-                Character,
-                gameState,
-                effectName
-            );
+            await Equipment.GetAndEquipAvailableItemsWithEffect(Character, gameState, effectName);
         }
 
         await Character.NavigateTo(resource.Code);
@@ -320,117 +310,5 @@ public class GatherResourceItem : CharacterJob
         }
 
         return characterSkillLevel >= resource.Level;
-    }
-
-    public static async Task<List<CharacterJob>> GetItemJobsIfBetterToolInBank(
-        PlayerCharacter character,
-        GameState gameState,
-        Skill skill
-    )
-    {
-        List<ItemSchema> availableToolsOnCharacter = [];
-
-        var equippedItem = !string.IsNullOrWhiteSpace(character.Schema.WeaponSlot)
-            ? gameState.ItemsDict.GetValueOrNull(character.Schema.WeaponSlot)
-            : null;
-
-        if (equippedItem is not null && ItemService.IsToolForSkillGathering(equippedItem, skill))
-        {
-            availableToolsOnCharacter.Add(equippedItem);
-        }
-
-        var bankResponse = await gameState.Services.BankItemCache.GetBankItems(character);
-
-        var toolsFromBank = bankResponse
-            .Where(item =>
-            {
-                if (string.IsNullOrWhiteSpace(item.Code))
-                {
-                    return false;
-                }
-
-                var matchingItem = gameState.ItemsDict[item.Code];
-
-                return ItemService.IsToolForSkillGathering(matchingItem, skill)
-                    && ItemService.CanUseItem(matchingItem, character.Schema, gameState);
-            })
-            .Select(item => gameState.ItemsDict[item.Code])
-            .ToList();
-
-        foreach (var item in character.Schema.Inventory)
-        {
-            if (string.IsNullOrWhiteSpace(item.Code))
-            {
-                continue;
-            }
-
-            var matchingItem = gameState.ItemsDict[item.Code];
-
-            if (
-                ItemService.IsToolForSkillGathering(matchingItem, skill)
-                && ItemService.CanUseItem(matchingItem, character.Schema, gameState)
-            )
-            {
-                availableToolsOnCharacter.Add(matchingItem);
-            }
-        }
-
-        string effectName = SkillService
-            .SkillToGatheringEffect(skill)
-            .GetDisplayName()
-            .FromPascalToSnakeCase();
-
-        // Remember, a -10 gather effect is worse than a -20
-
-        CalculationService.SortItemsBasedOnEffect(availableToolsOnCharacter, effectName, true);
-        CalculationService.SortItemsBasedOnEffect(toolsFromBank, effectName, true);
-
-        var bestItemOnCharacter = availableToolsOnCharacter.FirstOrDefault();
-        var bestItemInBank = toolsFromBank.FirstOrDefault();
-
-        // There is nothing at all to get from the bank, so we cannot withdraw
-        if (bestItemInBank is null)
-        {
-            return [];
-        }
-
-        if (bestItemOnCharacter is null)
-        {
-            return [new WithdrawItem(character, gameState, bestItemInBank.Code, 1)];
-        }
-
-        // We already have the same tool
-        if (bestItemOnCharacter.Code == bestItemInBank.Code)
-        {
-            return [];
-        }
-
-        // We already have the same tool
-        if (bestItemOnCharacter.Code != bestItemInBank.Code)
-        {
-            int bestItemOnCharacterEffect = bestItemOnCharacter
-                .Effects.First(effect => effect.Code == effectName)
-                .Value;
-
-            int bestItemInBankEffect = bestItemInBank
-                .Effects.First(effect => effect.Code == effectName)
-                .Value;
-
-            if (bestItemInBankEffect < bestItemOnCharacterEffect)
-            {
-                return
-                [
-                    new WithdrawItem(character, gameState, bestItemInBank.Code, 1),
-                    new DepositItem(character, gameState, bestItemOnCharacter.Code, 1),
-                ];
-            }
-        }
-
-        if (bestItemOnCharacter is null && bestItemInBank is null)
-        {
-            return [];
-        }
-
-        return [];
     }
 }

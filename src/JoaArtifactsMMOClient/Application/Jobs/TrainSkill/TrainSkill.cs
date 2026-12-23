@@ -1,15 +1,14 @@
 using System.Collections.ObjectModel;
-using System.Reflection.Metadata.Ecma335;
 using Application.Artifacts.Schemas;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Responses;
 using Application.Character;
 using Application.Errors;
-using Application.Jobs.Orchestrators;
 using Application.Records;
 using Application.Services;
 using Applicaton.Services.FightSimulator;
-using Microsoft.AspNetCore.Mvc;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using OneOf;
 using OneOf.Types;
 
@@ -55,7 +54,7 @@ public class TrainSkill : CharacterJob
         Skill = skill;
         LevelOffset = level;
         Relative = relative;
-        SkillName = SkillService.GetSkillName(Skill);
+        SkillName = Skills.GetSkillName(Skill);
     }
 
     protected override async Task<OneOf<AppError, None>> ExecuteAsync()
@@ -91,7 +90,7 @@ public class TrainSkill : CharacterJob
             $"{JobName}: [{Character.Schema.Name}] run started - training {SkillName} until level {untilLevel}"
         );
 
-        SkillKind skillKind = SkillService.GetSkillKind(Skill);
+        SkillKind skillKind = Skills.GetSkillKind(Skill);
 
         if (SkillLevel < untilLevel)
         {
@@ -104,12 +103,12 @@ public class TrainSkill : CharacterJob
             );
 
             result.Switch(
-                jobs =>
+                async jobs =>
                 {
                     if (jobs.Count > 0)
                     {
                         FirstRun = false;
-                        Character.QueueJobsBefore(Id, jobs);
+                        await Character.QueueJobsBefore(Id, jobs);
                     }
                 },
                 _ => { }
@@ -193,7 +192,7 @@ public class TrainSkill : CharacterJob
                         item.Craft is not null
                         && item.Craft.Skill == skill
                         && item.Craft.Level <= skillLevel
-                        && CalculationService.DoesActivityGiveXp(skillLevel, item.Craft.Level)
+                        && Calculations.DoesActivityGiveXp(skillLevel, item.Craft.Level)
                     )
                     {
                         if (!await Character.PlayerActionService.CanObtainItem(item))
@@ -233,7 +232,7 @@ public class TrainSkill : CharacterJob
                                     GetInconvenienceCostCraftItem(
                                         item,
                                         gameState,
-                                        ItemService.DropSchemaListToItemInInventoryList(
+                                        Items.DropSchemaListToItemInInventoryList(
                                             bankItemsResponse,
                                             gameState.ItemsDict
                                         ),
@@ -246,14 +245,14 @@ public class TrainSkill : CharacterJob
                                 int cost = result.Cost > 0 ? result.Cost : 1;
 
                                 // We want to bias toward the XP we would get.
-                                int xpForCrafting = CraftingService.GetXpForCraftingItem(
+                                int xpForCrafting = Crafting.GetXpForCraftingItem(
                                     skillLevel,
                                     item,
                                     Character.Schema.Wisdom
                                 );
 
                                 float xpModifierFromOffering =
-                                    SeasonalOfferingService
+                                    SeasonalOfferingPlanner
                                         .GetFavorFromCharacter(Character, item.Code)
                                         ?.XpMultiplier ?? 1.0f;
 
@@ -339,7 +338,7 @@ public class TrainSkill : CharacterJob
 
                         if (
                             amountOnAll
-                            > EquipmentService.GetAllowedItemAmount(bestItemToCraft)
+                            > Equipment.GetAllowedItemAmount(bestItemToCraft)
                                 * gameState.Characters.Count
                         )
                         {
@@ -406,7 +405,7 @@ public class TrainSkill : CharacterJob
     {
         int skillLevel = character.GetSkillLevel(skill);
 
-        SkillKind skillKind = SkillService.GetSkillKind(skill);
+        SkillKind skillKind = Skills.GetSkillKind(skill);
 
         var result = await GetJobsRequired(character, gameState, skill, skillKind, skillLevel);
 
@@ -507,7 +506,7 @@ public class TrainSkill : CharacterJob
                 {
                     continue;
                 }
-                var fightOutcome = FightSimulator
+                var fightOutcome = FightSim
                     .FindBestFightEquipmentIncludingInventory(
                         character,
                         gameState,
@@ -524,7 +523,7 @@ public class TrainSkill : CharacterJob
                 }
                 else
                 {
-                    var bossFightResult = FightSimulator.SimulateBossFightOutcome(
+                    var bossFightResult = FightSim.SimulateBossFightOutcome(
                         character,
                         otherCharactersForBossFights,
                         gameState,
@@ -622,7 +621,7 @@ public class TrainSkill : CharacterJob
             }
             else
             {
-                var resource = ItemService
+                var resource = Items
                     .FindBestResourceToGatherItem(character, gameState, item.Code, true)
                     ?.Resource;
 
@@ -652,7 +651,7 @@ public class TrainSkill : CharacterJob
         int fightsToGetItems =
             monster.Drops.FirstOrDefault(drop => drop.Code == itemDrop.Code)!.Rate * itemAmount;
 
-        int monsterFightDuration = FightEfficiencyCalculator.TotalSecondsCostForFight(fightOutcome);
+        int monsterFightDuration = FightEfficiency.TotalSecondsCostForFight(fightOutcome);
 
         int secondsSpentToGetItems = monsterFightDuration * fightsToGetItems;
 

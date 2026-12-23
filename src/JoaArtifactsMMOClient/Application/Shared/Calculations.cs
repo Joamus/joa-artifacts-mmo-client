@@ -1,4 +1,3 @@
-using System.Collections;
 using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Errors;
@@ -6,7 +5,7 @@ using Application.Records;
 
 namespace Application.Services;
 
-public static class CalculationService
+public static class Calculations
 {
     public static readonly int LEVEL_DIFF_NO_XP = 10;
 
@@ -108,7 +107,7 @@ public static class CalculationService
         };
 
         float favorXpMultiplier =
-            SeasonalOfferingService.GetFavorFromCharacter(character, monster.Code)?.XpMultiplier
+            SeasonalOfferingPlanner.GetFavorFromCharacter(character, monster.Code)?.XpMultiplier
             ?? 1.0f;
 
         int xp = (int)
@@ -131,5 +130,10 @@ public static class CalculationService
         }
 
         return playerLevel - activityLevel <= LEVEL_DIFF_NO_XP;
+    }
+
+    public static int GetCappedLevel(int level)
+    {
+        return Math.Min(PlayerCharacter.MAX_LEVEL, level);
     }
 }

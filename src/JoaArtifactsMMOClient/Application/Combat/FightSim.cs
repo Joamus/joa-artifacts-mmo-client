@@ -1,17 +1,17 @@
-using System.Linq.Expressions;
 using Application;
 using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Errors;
-using Application.Jobs;
 using Application.Records;
 using Application.Services;
 using Application.Services.Combat;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using Microsoft.OpenApi.Extensions;
 
 namespace Applicaton.Services.FightSimulator;
 
-public static class FightSimulator
+public static class FightSim
 {
     private static readonly int MAX_LEVEL = 50;
     public const double PERCENTAGE_OF_SIMS_TO_WIN = 0.85;
@@ -35,7 +35,7 @@ public static class FightSimulator
     public const int ENCHANTED_MIRROR_ACTIVATE_EVERY_X_TURN = 3;
     public const int RECONSTITUION_ACTIVATION_EVERY_TURN = 20;
 
-    static ILogger Logger = AppLogger.GetLogger();
+    static readonly ILogger Logger = AppLogger.GetLogger();
 
     /**
      * This function assumes all potions can be acquired
@@ -81,7 +81,7 @@ public static class FightSimulator
         }
 
         // Add all quantities together
-        itemCandidates = ItemService.MergeItemEntries(itemCandidates);
+        itemCandidates = Items.MergeItemEntries(itemCandidates);
 
         return FindBestFightEquipment(character, gameState, monster, itemCandidates);
     }
@@ -382,10 +382,10 @@ public static class FightSimulator
         {
             foreach (var effect in potion.Item.Effects)
             {
-                if (EffectService.preFightEffects.Contains(effect.Code))
+                if (Effects.preFightEffects.Contains(effect.Code))
                 {
                     // We assume that all prefight effects are positive things, so we apply them to the character
-                    EffectService.ApplyEffect(characterSchema, effect);
+                    Effects.ApplyEffect(characterSchema, effect);
 
                     potion.Quantity--;
                 }
@@ -2184,7 +2184,7 @@ public static class FightSimulator
         otherItems ??= [];
 
         var inventoryItems = GetItemsFromInventoryForSim(character.Schema, gameState);
-        var allItems = ItemService.MergeItemEntries(otherItems.Union(inventoryItems).ToList());
+        var allItems = Items.MergeItemEntries(otherItems.Union(inventoryItems).ToList());
 
         return FindBestFightEquipment(
             character,
@@ -2217,7 +2217,7 @@ public static class FightSimulator
         allItemsToSim =
         [
             .. allItemsToSim.Where(item =>
-                ItemService.CanUseItem(item.Item, character.Schema, gameState)
+                Items.CanUseItem(item.Item, character.Schema, gameState)
             ),
         ];
 
@@ -2229,13 +2229,13 @@ public static class FightSimulator
 
         if (itemTypesToSim is null)
         {
-            tempEquipmentTypes = EquipmentService.GetEquipmentTypesForSim();
+            tempEquipmentTypes = Equipment.GetEquipmentTypesForSim();
         }
         else
         {
             tempEquipmentTypes =
             [
-                .. EquipmentService
+                .. Equipment
                     .GetEquipmentTypesForSim()
                     .Where(type => itemTypesToSim.Contains(type.ItemType)),
             ];
@@ -2371,7 +2371,7 @@ public static class FightSimulator
 
             bestSchemaCandiateWithWeapon.Hp = bestSchemaCandiateWithWeapon.MaxHp;
 
-            bestSchemaCandiateWithWeapon = PlayerActionService.SimulateItemEquip(
+            bestSchemaCandiateWithWeapon = PlayerActions.SimulateItemEquip(
                 bestSchemaCandiateWithWeapon,
                 gameState.ItemsDict.GetValueOrNull(bestSchemaCandiateWithWeapon.WeaponSlot),
                 gameState.ItemsDict.GetValueOrNull(weapon.Item.Code)!,
@@ -2427,7 +2427,7 @@ public static class FightSimulator
                 allItemsToSimForWeapon = GetLeftOverItems(allItemsToSim, result.ItemsToEquip);
             }
 
-            var potionEffectsToSkip = EffectService.GetPotionEffectsToSkip(
+            var potionEffectsToSkip = Effects.GetPotionEffectsToSkip(
                 bestSchemaCandiateWithWeapon,
                 monster
             );
@@ -2702,7 +2702,7 @@ public static class FightSimulator
         foreach (var item in items)
         {
             if (
-                !EquipmentService.AllEquipmentTypes.Exists(type => type.ItemType == item.Item.Type)
+                !Equipment.AllEquipmentTypes.Exists(type => type.ItemType == item.Item.Type)
                 || item.Item.Subtype == "tool"
             )
             {
@@ -2748,10 +2748,7 @@ public static class FightSimulator
                         continue;
                     }
 
-                    var bestItem = ItemService.GetBestItemIfUpgrade(
-                        item.Item,
-                        itemToCompareTo.Item
-                    );
+                    var bestItem = Items.GetBestItemIfUpgrade(item.Item, itemToCompareTo.Item);
 
                     if (bestItem is not null && bestItem.Code == itemToCompareTo.Item.Code)
                     {
@@ -2979,7 +2976,7 @@ public static class FightSimulator
 
             if (itemSchema.Type == "artifact")
             {
-                bool alreadyHasArtifactEquipped = ItemService.AreArtifactsOverlapping(
+                bool alreadyHasArtifactEquipped = Items.AreArtifactsOverlapping(
                     item.Item.Code,
                     bestSchemaCandidate
                 );
@@ -2995,7 +2992,7 @@ public static class FightSimulator
                 continue;
             }
 
-            if (!ItemService.CanUseItem(itemSchema, character.Schema, gameState))
+            if (!Items.CanUseItem(itemSchema, character.Schema, gameState))
             {
                 continue;
             }
@@ -3009,13 +3006,7 @@ public static class FightSimulator
                         : bestSchemaCandidate.Utility1Slot
                 );
 
-                if (
-                    ItemService.ArePotionEffectsOverlapping(
-                        gameState,
-                        item.Item.Code,
-                        otherItemSlot
-                    )
-                )
+                if (Items.ArePotionEffectsOverlapping(gameState, item.Item.Code, otherItemSlot))
                 {
                     continue;
                 }
@@ -3023,7 +3014,7 @@ public static class FightSimulator
 
             var characterSchema = bestSchemaCandidate with { };
 
-            characterSchema = PlayerActionService.SimulateItemEquip(
+            characterSchema = PlayerActions.SimulateItemEquip(
                 characterSchema,
                 bestItemCandidate,
                 itemSchema,
@@ -3085,7 +3076,7 @@ public static class FightSimulator
             {
                 Code = bestItemCandidate.Code,
                 Slot = snakeCaseSlot,
-                Quantity = Math.Min(bestItemAmount, PlayerActionService.MAX_AMOUNT_UTILITY_SLOT),
+                Quantity = Math.Min(bestItemAmount, PlayerActions.MAX_AMOUNT_UTILITY_SLOT),
             };
 
             leftOverItems =

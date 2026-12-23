@@ -1,6 +1,6 @@
-using Application;
 using Application.Character;
 using Application.Errors;
+using JoaArtifactsMMOClient.Application.Game;
 using Microsoft.AspNetCore.Mvc;
 using OneOf;
 using OneOf.Types;

@@ -5,6 +5,7 @@ using Application.Errors;
 using Application.Jobs.Chores;
 using Application.Services;
 using Applicaton.Jobs.Chores;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -125,8 +126,8 @@ public class RestockFood : CharacterJob, ICharacterChoreJob
         [
             .. gameState.Items.Where(item =>
             {
-                return ItemService.IsItemCookedFish(item, gameState)
-                    && ItemService.CanUseItem(item, character.Schema, gameState)
+                return Items.IsItemCookedFish(item, gameState)
+                    && Items.CanUseItem(item, character.Schema, gameState)
                     && crafter.Schema.CookingLevel >= item.Craft?.Level
                     && item.Craft.Items.All(material =>
                         gameState.ItemsDict[material.Code].Level <= crafter.Schema.FishingLevel
@@ -241,8 +242,8 @@ public class RestockFood : CharacterJob, ICharacterChoreJob
 
         return itemsThatCanBeCrafted.All(craftedItem => craftedItem.Type == "consumable")
             && itemsThatCanBeCrafted.Exists(craftedItem =>
-                ItemService.IsItemCookedFish(craftedItem, gameState)
-                || ItemService.IsItemCookedMeat(craftedItem, gameState)
+                Items.IsItemCookedFish(craftedItem, gameState)
+                || Items.IsItemCookedMeat(craftedItem, gameState)
             );
     }
 
@@ -263,9 +264,9 @@ public class RestockFood : CharacterJob, ICharacterChoreJob
 
                     bool isFoodish =
                         (
-                            ItemService.IsItemFood(matchingItem)
+                            Items.IsItemFood(matchingItem)
                             && matchingItem.Craft is not null
-                            && ItemService.CanUseItem(matchingItem, character.Schema, gameState)
+                            && Items.CanUseItem(matchingItem, character.Schema, gameState)
                         )
                         || (
                             IsItemUncookedMeatOrFish(matchingItem, gameState)

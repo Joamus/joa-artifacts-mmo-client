@@ -1,4 +1,4 @@
-namespace Application;
+namespace JoaArtifactsMMOClient.Infrastructure;
 
 public static class AppLogger
 {

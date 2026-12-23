@@ -2,6 +2,7 @@ using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Errors;
 using Application.Services;
+using JoaArtifactsMMOClient.Application.Game;
 using Microsoft.OpenApi.Extensions;
 using OneOf;
 using OneOf.Types;
@@ -183,7 +184,7 @@ public class CraftItem : CharacterJob
         //
         if (Amount >= AMOUNT_OF_ITEMS_TO_CRAFT_BEFORE_USE_CRAFTING_SKILL)
         {
-            string craftingEffectName = SkillService
+            string craftingEffectName = Skills
                 .SkillToCraftingEffect(matchingItem.Craft.Skill)
                 .GetDisplayName()
                 .FromPascalToSnakeCase();
@@ -191,10 +192,7 @@ public class CraftItem : CharacterJob
             effectNamesToPrioritze.Add(craftingEffectName);
         }
 
-        var bestEffect = EquipmentService.GetBestNonCombatEffectForCrafting(
-            Character,
-            matchingItem
-        );
+        var bestEffect = Equipment.GetBestNonCombatEffectForCrafting(Character, matchingItem);
 
         if (bestEffect is not null)
         {
@@ -203,11 +201,7 @@ public class CraftItem : CharacterJob
 
         foreach (var effectName in effectNamesToPrioritze)
         {
-            await EquipmentService.GetAndEquipAvailableItemsWithEffect(
-                Character,
-                gameState,
-                effectName
-            );
+            await Equipment.GetAndEquipAvailableItemsWithEffect(Character, gameState, effectName);
         }
 
         await Character.NavigateTo(craftingLocationCode);

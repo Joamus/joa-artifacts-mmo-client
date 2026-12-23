@@ -1,4 +1,3 @@
-using Application.Artifacts.Schemas;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Requests;
 using Application.Character;
@@ -6,6 +5,7 @@ using Application.Errors;
 using Application.Records;
 using Application.Services;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -68,7 +68,7 @@ public class ObtainSuitablePotions : CharacterJob
         //     (int)Math.Round(inventorySpaceLeft * 0.65)
         // );
 
-        return PlayerActionService.MAX_AMOUNT_UTILITY_SLOT;
+        return PlayerActions.MAX_AMOUNT_UTILITY_SLOT;
     }
 
     public static async Task<List<CharacterJob>> GetAcquirePotionJobs(
@@ -82,18 +82,18 @@ public class ObtainSuitablePotions : CharacterJob
 
         var bankItemsResponse = await gameState.Services.BankItemCache.GetBankItems(character);
 
-        var potionEffectsToSkip = EffectService.GetPotionEffectsToSkip(character.Schema, monster);
+        var potionEffectsToSkip = Effects.GetPotionEffectsToSkip(character.Schema, monster);
 
         foreach (var element in gameState.UtilityItemsDict)
         {
             var item = element.Value;
 
-            if (!ItemService.CanUseItem(item, character.Schema, gameState))
+            if (!Items.CanUseItem(item, character.Schema, gameState))
             {
                 continue;
             }
 
-            bool canCraftItem = ItemService.CanCraftItem(item, character);
+            bool canCraftItem = Items.CanCraftItem(item, character);
 
             int amountInBank =
                 bankItemsResponse.FirstOrDefault(bankItem => bankItem.Code == item.Code)?.Quantity
@@ -151,7 +151,7 @@ public class ObtainSuitablePotions : CharacterJob
                 {
                     Item = candiate.item,
 
-                    Quantity = PlayerActionService.MAX_AMOUNT_UTILITY_SLOT,
+                    Quantity = PlayerActions.MAX_AMOUNT_UTILITY_SLOT,
                 }
             );
         }
@@ -166,7 +166,7 @@ public class ObtainSuitablePotions : CharacterJob
         characterClone.Schema.Utility2Slot = "";
         characterClone.Schema.Utility2SlotQuantity = 0;
 
-        var fightSimWithoutPotions = FightSimulator
+        var fightSimWithoutPotions = FightSim
             .FindBestFightEquipmentIncludingInventory(characterClone, gameState, monster, [])
             .SimResult;
 
@@ -343,7 +343,7 @@ public class ObtainSuitablePotions : CharacterJob
                 {
                     bool availableInUtil1 =
                         character.Schema.Utility1SlotQuantity
-                            < PlayerActionService.MAX_AMOUNT_UTILITY_SLOT
+                            < PlayerActions.MAX_AMOUNT_UTILITY_SLOT
                         && (
                             character.Schema.Utility1Slot == ""
                             || character.Schema.Utility1Slot == job.Code
@@ -351,7 +351,7 @@ public class ObtainSuitablePotions : CharacterJob
 
                     bool availableInUtil2 =
                         character.Schema.Utility2SlotQuantity
-                            < PlayerActionService.MAX_AMOUNT_UTILITY_SLOT
+                            < PlayerActions.MAX_AMOUNT_UTILITY_SLOT
                         && (
                             character.Schema.Utility2Slot == ""
                             || character.Schema.Utility2Slot == job.Code
@@ -431,11 +431,11 @@ public class ObtainSuitablePotions : CharacterJob
                     simUtilSlots[j] = new DropSchema
                     {
                         Code = potion.Code,
-                        Quantity = PlayerActionService.MAX_AMOUNT_UTILITY_SLOT,
+                        Quantity = PlayerActions.MAX_AMOUNT_UTILITY_SLOT,
                     };
 
                     if (
-                        ItemService.ArePotionEffectsOverlapping(
+                        Items.ArePotionEffectsOverlapping(
                             gameState,
                             simUtilSlots[0].Code,
                             simUtilSlots[1].Code
@@ -446,7 +446,7 @@ public class ObtainSuitablePotions : CharacterJob
                         continue;
                     }
 
-                    iterationClone = PlayerActionService.SimulateItemEquip(
+                    iterationClone = PlayerActions.SimulateItemEquip(
                         iterationClone,
                         null,
                         gameState.ItemsDict.GetValueOrNull(simUtilSlots[j].Code)!,
@@ -454,7 +454,7 @@ public class ObtainSuitablePotions : CharacterJob
                         simUtilSlots[j].Quantity
                     );
 
-                    var fightSimResult = FightSimulator.CalculateFightOutcome(
+                    var fightSimResult = FightSim.CalculateFightOutcome(
                         iterationClone,
                         [],
                         monster,
@@ -492,7 +492,7 @@ public class ObtainSuitablePotions : CharacterJob
                     return potionDiff;
                 }
 
-                return FightSimulator.CompareSimOutcome(a.Outcome, b.Outcome);
+                return FightSim.CompareSimOutcome(a.Outcome, b.Outcome);
             }
         );
 

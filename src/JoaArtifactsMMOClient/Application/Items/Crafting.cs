@@ -1,10 +1,9 @@
 using Application.Artifacts.Schemas;
 using Application.ArtifactsApi.Schemas;
-using Application.Character;
 
 namespace Application.Services;
 
-public static class CraftingService
+public static class Crafting
 {
     static (int XpBase, int Coefficient) GetBaseXpItem(int itemLevel)
     {
@@ -102,7 +101,7 @@ public static class CraftingService
         int wisdom = 0
     )
     {
-        if (!CalculationService.DoesActivityGiveXp(skillLevel, item.Level))
+        if (!Calculations.DoesActivityGiveXp(skillLevel, item.Level))
         {
             return 0;
         }

@@ -5,6 +5,7 @@ using Application.Dtos;
 using Application.Errors;
 using Application.Jobs.Chores;
 using Applicaton.Jobs.Chores;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 

@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Application.Character;
 using Application.Errors;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using OneOf;
 using OneOf.Types;
 

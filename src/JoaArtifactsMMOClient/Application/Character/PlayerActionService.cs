@@ -9,6 +9,8 @@ using Application.Jobs;
 using Application.Records;
 using Application.Services;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using Microsoft.OpenApi.Extensions;
 using OneOf;
 using OneOf.Types;
@@ -20,7 +22,7 @@ namespace Application.Character;
 * The purpose of this class is mostly to separate some of the logic of the PlayerCharacter away
 * from the PlayerCharacter class.
 */
-public class PlayerActionService
+public class PlayerActions
 {
     public static readonly int MAX_AMOUNT_UTILITY_SLOT = 100;
     public const int QUANTIY_OF_EACH_TELEPORT_POTION = 2;
@@ -29,13 +31,13 @@ public class PlayerActionService
 
     private const string Name = "PlayerActionService";
 
-    private readonly ILogger<PlayerActionService> Logger;
+    private readonly ILogger<PlayerActions> Logger;
 
     private readonly PlayerCharacter Character;
-    public readonly NavigationService NavigationService;
+    public readonly Navigator NavigationService;
 
-    public PlayerActionService(
-        ILogger<PlayerActionService> logger,
+    public PlayerActions(
+        ILogger<PlayerActions> logger,
         GameState gameState,
         PlayerCharacter character
     )
@@ -43,7 +45,7 @@ public class PlayerActionService
         Logger = logger;
         this.gameState = gameState;
         Character = character;
-        NavigationService = new NavigationService(character, gameState);
+        NavigationService = new Navigator(character, gameState);
     }
 
     public async Task<OneOf<AppError, None>> SmartItemEquip(string code, int quantity = 1)
@@ -187,7 +189,7 @@ public class PlayerActionService
 
     public async Task<None> EquipBestFightEquipment(MonsterSchema monster)
     {
-        var result = FightSimulator.FindBestFightEquipment(Character, gameState, monster).SimResult;
+        var result = FightSim.FindBestFightEquipment(Character, gameState, monster).SimResult;
 
         AppLogger
             .GetLogger()
@@ -288,14 +290,14 @@ public class PlayerActionService
                 gameState
             );
 
-            var availableItems = ItemService.MergeItemEntries(
-                ItemService
+            var availableItems = Items.MergeItemEntries(
+                Items
                     .DropSchemaListToItemInInventoryList(bankItems, gameState.ItemsDict)
                     .Union(obtainablePotions)
                     .ToList()
             );
 
-            var fightSim = FightSimulator.FindBestFightEquipmentIncludingInventory(
+            var fightSim = FightSim.FindBestFightEquipmentIncludingInventory(
                 Character,
                 gameState,
                 gameState.MonstersDict[monster.Code],
@@ -430,8 +432,8 @@ public class PlayerActionService
             gameState
         );
 
-        var availableItems = ItemService.MergeItemEntries(
-            ItemService
+        var availableItems = Items.MergeItemEntries(
+            Items
                 .DropSchemaListToItemInInventoryList(bankItems, gameState.ItemsDict)
                 .Union(obtainablePotions)
                 .ToList()
@@ -451,7 +453,7 @@ public class PlayerActionService
             }
 
             if (
-                !FightSimulator
+                !FightSim
                     .FindBestFightEquipmentIncludingInventory(
                         Character,
                         gameState,
@@ -597,13 +599,13 @@ public class PlayerActionService
 
     public async Task<OneOf<AppError, None>> EquipBestGatheringEquipment(Skill skill)
     {
-        if (!SkillService.GatheringSkills.Contains(skill))
+        if (!Skills.GatheringSkills.Contains(skill))
         {
             // TODO: Invalid argument, but eh
             return new AppError($"Skill \"{skill}\" is not a valid gathering skill");
         }
 
-        var skillName = SkillService
+        var skillName = Skills
             .SkillToGatheringEffect(skill)
             .GetDisplayName()
             .FromPascalToSnakeCase();
@@ -626,9 +628,9 @@ public class PlayerActionService
                 continue;
             }
 
-            if (ItemService.IsEquipment(matchingItemInInventory.Type))
+            if (Items.IsEquipment(matchingItemInInventory.Type))
             {
-                var itemSlotsTheItemFits = ItemService.GetItemSlotsFromItemType(
+                var itemSlotsTheItemFits = Items.GetItemSlotsFromItemType(
                     matchingItemInInventory.Type
                 );
 
@@ -698,6 +700,16 @@ public class PlayerActionService
                 break;
             }
         }
+        // foreach (var slot in itemSlotCodes)
+        // {
+        //     var inventorySlot = Character.GetEquipmentSlot(slot)!;
+
+        //     if (isUtility && inventorySlot.Code == itemCode || inventorySlot.Code == "")
+        //     {
+        //         itemSlot = inventorySlot;
+        //         break;
+        //     }
+        // }
 
         // Just take the last one, if we didn't find a better match
         return itemSlot;
@@ -794,7 +806,7 @@ public class PlayerActionService
             bankItemDict.Add(item.Code, item with { });
         }
 
-        var bestFightItemsResult = await ItemService.GetBestFightItemsFromObtainableItems(
+        var bestFightItemsResult = await Items.GetBestFightItemsFromObtainableItems(
             character,
             gameState,
             monster,
@@ -887,7 +899,7 @@ public class PlayerActionService
         MonsterSchema monster
     )
     {
-        List<string> potionEffectsToSkip = EffectService.GetPotionEffectsToSkip(schema, monster);
+        List<string> potionEffectsToSkip = Effects.GetPotionEffectsToSkip(schema, monster);
 
         // if (!EffectService.SimpleIsPreFightPotionWorthUsing(fightSimResult))
         // {
@@ -1009,17 +1021,16 @@ public class PlayerActionService
             return;
         }
 
-        int tasksCoinsInInventory =
-            Character.GetItemFromInventory(ItemService.TasksCoin)?.Quantity ?? 0;
+        int tasksCoinsInInventory = Character.GetItemFromInventory(Items.TasksCoin)?.Quantity ?? 0;
 
-        if (tasksCoinsInInventory < ItemService.CancelTaskPrice)
+        if (tasksCoinsInInventory < Items.CancelTaskPrice)
         {
             int tasksCoinsInBank =
                 (await gameState.Services.BankItemCache.GetBankItems(Character))
-                    .FirstOrDefault(item => item.Code == ItemService.TasksCoin)
+                    .FirstOrDefault(item => item.Code == Items.TasksCoin)
                     ?.Quantity ?? 0;
 
-            if (tasksCoinsInBank >= ItemService.CancelTaskPrice)
+            if (tasksCoinsInBank >= Items.CancelTaskPrice)
             {
                 await Character.NavigateTo(ContentCode.Bank);
 
@@ -1028,8 +1039,8 @@ public class PlayerActionService
                     {
                         new WithdrawOrDepositItemRequest
                         {
-                            Code = ItemService.TasksCoin,
-                            Quantity = ItemService.CancelTaskPrice,
+                            Code = Items.TasksCoin,
+                            Quantity = Items.CancelTaskPrice,
                         },
                     }
                 );
@@ -1082,7 +1093,7 @@ public class PlayerActionService
 
             var matchingItem = gameState.ItemsDict[item.Code];
 
-            if (!ItemService.IsTeleportPotion(matchingItem))
+            if (!Items.IsTeleportPotion(matchingItem))
             {
                 continue;
             }
@@ -1209,7 +1220,7 @@ public class PlayerActionService
             return Effect.Prospecting;
         }
 
-        return CalculationService.DoesActivityGiveXp(skillLevel, resourceLevel)
+        return Calculations.DoesActivityGiveXp(skillLevel, resourceLevel)
             ? Effect.Wisdom
             : Effect.Prospecting;
     }
@@ -1239,14 +1250,14 @@ public class PlayerActionService
             gameState
         );
 
-        var availableItems = ItemService.MergeItemEntries(
-            ItemService
+        var availableItems = Items.MergeItemEntries(
+            Items
                 .DropSchemaListToItemInInventoryList(bankItems, gameState.ItemsDict)
                 .Union(obtainablePotions)
                 .ToList()
         );
 
-        var fightSim = FightSimulator.FindBestFightEquipmentIncludingInventory(
+        var fightSim = FightSim.FindBestFightEquipmentIncludingInventory(
             Character,
             gameState,
             monster,

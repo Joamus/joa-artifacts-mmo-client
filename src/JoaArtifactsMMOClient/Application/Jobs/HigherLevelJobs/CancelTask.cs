@@ -4,6 +4,7 @@ using Application.Character;
 using Application.Dtos;
 using Application.Errors;
 using Application.Services;
+using JoaArtifactsMMOClient.Application.Game;
 using Microsoft.OpenApi.Extensions;
 using OneOf;
 using OneOf.Types;
@@ -39,21 +40,20 @@ public class CancelTaskJob : CharacterJob
 
         bool canCancelTask = false;
 
-        int tasksCoinsInInventory =
-            character.GetItemFromInventory(ItemService.TasksCoin)?.Quantity ?? 0;
+        int tasksCoinsInInventory = character.GetItemFromInventory(Items.TasksCoin)?.Quantity ?? 0;
 
-        if (tasksCoinsInInventory >= ItemService.CancelTaskPrice)
+        if (tasksCoinsInInventory >= Items.CancelTaskPrice)
         {
             canCancelTask = true;
         }
-        else if (tasksCoinsInInventory < ItemService.CancelTaskPrice)
+        else if (tasksCoinsInInventory < Items.CancelTaskPrice)
         {
             int tasksCoinsInBank =
                 (await gameState.Services.BankItemCache.GetBankItems(character))
-                    .FirstOrDefault(item => item.Code == ItemService.TasksCoin)
+                    .FirstOrDefault(item => item.Code == Items.TasksCoin)
                     ?.Quantity ?? 0;
 
-            if (tasksCoinsInBank >= ItemService.CancelTaskPrice)
+            if (tasksCoinsInBank >= Items.CancelTaskPrice)
             {
                 await character.NavigateTo(ContentCode.Bank);
 
@@ -62,8 +62,8 @@ public class CancelTaskJob : CharacterJob
                     {
                         new WithdrawOrDepositItemRequest
                         {
-                            Code = ItemService.TasksCoin,
-                            Quantity = ItemService.CancelTaskPrice - tasksCoinsInInventory,
+                            Code = Items.TasksCoin,
+                            Quantity = Items.CancelTaskPrice - tasksCoinsInInventory,
                         },
                     }
                 );
@@ -94,20 +94,19 @@ public class CancelTaskJob : CharacterJob
 
     public static async Task<bool> CanCancelTask(PlayerCharacter character, GameState gameState)
     {
-        int tasksCoinsInInventory =
-            character.GetItemFromInventory(ItemService.TasksCoin)?.Quantity ?? 0;
+        int tasksCoinsInInventory = character.GetItemFromInventory(Items.TasksCoin)?.Quantity ?? 0;
 
-        if (tasksCoinsInInventory >= ItemService.CancelTaskPrice)
+        if (tasksCoinsInInventory >= Items.CancelTaskPrice)
         {
             return true;
         }
 
         int tasksCoinsInBank =
             (await gameState.Services.BankItemCache.GetBankItems(character))
-                .FirstOrDefault(item => item.Code == ItemService.TasksCoin)
+                .FirstOrDefault(item => item.Code == Items.TasksCoin)
                 ?.Quantity ?? 0;
 
-        return tasksCoinsInInventory + tasksCoinsInBank > ItemService.CancelTaskPrice;
+        return tasksCoinsInInventory + tasksCoinsInBank > Items.CancelTaskPrice;
     }
 
     public static async Task<bool> ShouldCancelTask(GameState gameState, ItemSchema item)

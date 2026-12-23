@@ -5,6 +5,7 @@ using Application.Character;
 using Application.Errors;
 using Application.Services;
 using Applicaton.Jobs;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -305,7 +306,7 @@ public class GatherMaterialsForItem : CharacterJob
 
             if (
                 matchingItem.Craft is not null
-                && SkillService.CraftingSkills.Contains(matchingItem.Craft.Skill)
+                && Skills.CraftingSkills.Contains(matchingItem.Craft.Skill)
                 && !character.Roles.Contains(matchingItem.Craft.Skill)
             )
             {

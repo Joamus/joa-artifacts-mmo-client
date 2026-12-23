@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
-using Application;
 using Application.Artifacts.Schemas;
 using Application.Jobs;
+using JoaArtifactsMMOClient.Application.Game;
 
 namespace Api.Endpoints;
 

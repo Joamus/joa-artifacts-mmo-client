@@ -1,33 +1,21 @@
-using System.Collections;
-using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Responses;
-using Application.Character;
-using Application.Errors;
-using Application.Records;
 using Application.Services.ApiServices;
-using Microsoft.VisualBasic;
 
 namespace Application.Services;
 
-public class AchievementService
+public class AchievementTracker
 {
     public bool HasDoneItemTask { get; private set; }
     public AccountRequester AccountRequester { get; init; }
-    private readonly ILogger<AchievementService> Logger;
-    private GameState GameState { get; set; }
+    private readonly ILogger<AchievementTracker> Logger;
     public List<AchievementSchema> Achievements { get; set; } = [];
     public List<AccountAchievementSchema> AccountAchievements { get; set; } = [];
     public Dictionary<string, AccountAchievementSchema> AccountAchievementsDict { get; set; } = [];
 
-    public AchievementService(
-        ILogger<AchievementService> logger,
-        AccountRequester accountRequester,
-        GameState gameState
-    )
+    public AchievementTracker(ILogger<AchievementTracker> logger, AccountRequester accountRequester)
     {
         Logger = logger;
         AccountRequester = accountRequester;
-        GameState = gameState;
     }
 
     public async Task LoadAccountAchievements()

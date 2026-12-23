@@ -4,6 +4,7 @@ using Application.Dtos;
 using Application.Errors;
 using Application.Services;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -32,8 +33,7 @@ public class MonsterTask : CharacterJob
         {
             logger.LogInformation($"{JobName}: [{Character.Schema.Name}] onSuccessHook: running");
 
-            var taskCoinsAmount =
-                Character.GetItemFromInventory(ItemService.TasksCoin)?.Quantity ?? 0;
+            var taskCoinsAmount = Character.GetItemFromInventory(Items.TasksCoin)?.Quantity ?? 0;
 
             if (taskCoinsAmount > 0)
             {
@@ -44,7 +44,7 @@ public class MonsterTask : CharacterJob
                     new DepositItem(
                         Character,
                         gameState,
-                        ItemService.TasksCoin,
+                        Items.TasksCoin,
                         taskCoinsAmount
                     ).SetParent<DepositItem>(this),
                     true
@@ -99,8 +99,8 @@ public class MonsterTask : CharacterJob
             gameState
         );
 
-        var availableItems = ItemService.MergeItemEntries(
-            ItemService
+        var availableItems = Items.MergeItemEntries(
+            Items
                 .DropSchemaListToItemInInventoryList(bankItems, gameState.ItemsDict)
                 .Union(obtainablePotions)
                 .ToList()
@@ -115,7 +115,7 @@ public class MonsterTask : CharacterJob
                 Status = JobStatus.Failed;
                 return new AppError($"Cannot find monster {code} to fight in task");
             }
-            var outcome = FightSimulator
+            var outcome = FightSim
                 .FindBestFightEquipmentIncludingInventory(
                     Character,
                     gameState,

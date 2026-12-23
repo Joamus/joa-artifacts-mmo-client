@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using Application;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Responses;
 using Application.Character;
@@ -8,8 +9,9 @@ using Application.Errors;
 using Application.Services;
 using Application.Services.ApiServices;
 using Infrastructure;
+using JoaArtifactsMMOClient.Infrastructure;
 
-namespace Application;
+namespace JoaArtifactsMMOClient.Application.Game;
 
 public class GameState
 {
@@ -65,30 +67,29 @@ public class GameState
             ApiRequester = apiRequester,
             BankItemCache = new BankItemCache(accountRequester),
 
-            EventService = new EventService(
-                AppLogger.loggerFactory.CreateLogger<EventService>(),
+            EventService = new EventTracker(
+                AppLogger.loggerFactory.CreateLogger<EventTracker>(),
                 accountRequester,
                 this
             ),
             ChoreService = new CharacterChoreService(),
 
-            AchievementService = new AchievementService(
-                AppLogger.loggerFactory.CreateLogger<AchievementService>(),
-                accountRequester,
-                this
+            AchievementService = new AchievementTracker(
+                AppLogger.loggerFactory.CreateLogger<AchievementTracker>(),
+                accountRequester
             ),
 
-            RaidService = new RaidService(
-                AppLogger.loggerFactory.CreateLogger<RaidService>(),
+            RaidService = new RaidTracker(
+                AppLogger.loggerFactory.CreateLogger<RaidTracker>(),
                 accountRequester,
                 this
             ),
-            AchievementHuntingService = new AchievementHuntingService(
-                AppLogger.loggerFactory.CreateLogger<AchievementHuntingService>(),
+            AchievementHuntingService = new AchievementHunter(
+                AppLogger.loggerFactory.CreateLogger<AchievementHunter>(),
                 this
             ),
-            SeasonalOfferingService = new SeasonalOfferingService(
-                AppLogger.loggerFactory.CreateLogger<SeasonalOfferingService>(),
+            SeasonalOfferingService = new SeasonalOfferingPlanner(
+                AppLogger.loggerFactory.CreateLogger<SeasonalOfferingPlanner>(),
                 this
             ),
         };
@@ -468,7 +469,7 @@ public class GameState
                     // figure out if the boss still has more HP left, and is currently active
                     var raid = Services.RaidService.RaidsMonsterDict.GetValueOrNull(monster.Code);
 
-                    return raid is not null && RaidService.RaidIsActive(raid);
+                    return raid is not null && RaidTracker.RaidIsActive(raid);
                 }
 
                 bool isOnMap = Maps.Exists(map => map.Interactions.Content?.Code == monster.Code);
@@ -623,10 +624,10 @@ public record GameStateServices
     public required ApiRequester ApiRequester { get; init; }
 
     public required BankItemCache BankItemCache { get; set; }
-    public required EventService EventService { get; set; }
-    public CharacterChoreService ChoreService { get; set; }
-    public required AchievementService AchievementService { get; set; }
-    public required RaidService RaidService { get; set; }
-    public required AchievementHuntingService AchievementHuntingService { get; set; }
-    public required SeasonalOfferingService SeasonalOfferingService { get; set; }
+    public required EventTracker EventService { get; set; }
+    public required CharacterChoreService ChoreService { get; set; }
+    public required AchievementTracker AchievementService { get; set; }
+    public required RaidTracker RaidService { get; set; }
+    public required AchievementHunter AchievementHuntingService { get; set; }
+    public required SeasonalOfferingPlanner SeasonalOfferingService { get; set; }
 }

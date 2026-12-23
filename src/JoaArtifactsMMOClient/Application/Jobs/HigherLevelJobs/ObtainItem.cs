@@ -9,6 +9,7 @@ using Application.Records;
 using Application.Services;
 using Applicaton.Jobs;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -357,7 +358,7 @@ public class ObtainItem : CharacterJob
         }
 
         var taskCoinsResult =
-            matchingNpcItem is not null || matchingItem.Code == ItemService.TasksCoin
+            matchingNpcItem is not null || matchingItem.Code == Items.TasksCoin
                 ? await ObtainTaskCoinsRelatedJob(
                     character,
                     gameState,
@@ -548,8 +549,8 @@ public class ObtainItem : CharacterJob
         // );
         var obtainablePotions = GetBudgetObtainablePotions(character, gameState);
 
-        var availableItems = ItemService.MergeItemEntries(
-            ItemService
+        var availableItems = Items.MergeItemEntries(
+            Items
                 .DropSchemaListToItemInInventoryList(bankItems, gameState.ItemsDict)
                 .Union(obtainablePotions)
                 .ToList()
@@ -562,7 +563,7 @@ public class ObtainItem : CharacterJob
                 continue;
             }
 
-            int monsterLevelToCompareTo = MonsterService.GetCappedLevel(monster.Level);
+            int monsterLevelToCompareTo = Calculations.GetCappedLevel(monster.Level);
 
             // For now, we assume that we cannot fight monsters a few levels above us.
             if (monsterLevelToCompareTo > character.Schema.Level)
@@ -582,7 +583,7 @@ public class ObtainItem : CharacterJob
                 continue;
             }
 
-            var fightSim = FightSimulator
+            var fightSim = FightSim
                 .FindBestFightEquipmentIncludingInventory(
                     character,
                     gameState,
@@ -685,7 +686,7 @@ public class ObtainItem : CharacterJob
             matchingNpcItem is not null
             && matchingNpcItem.BuyPrice is not null
             && matchingNpcItem.Currency == "gold"
-            && EventService.IsNpcActive(gameState, matchingNpcItem.Npc)
+            && EventTracker.IsNpcActive(gameState, matchingNpcItem.Npc)
             && IsItemWorthBuying(matchingItem, matchingNpcItem.Currency, allowedBudget)
         )
         {
@@ -748,7 +749,7 @@ public class ObtainItem : CharacterJob
             }
         }
 
-        var viableResource = ItemService.FindBestResourceToGatherItem(
+        var viableResource = Items.FindBestResourceToGatherItem(
             character,
             gameState,
             code,
@@ -898,7 +899,7 @@ public class ObtainItem : CharacterJob
 
         List<CharacterJob> jobs = [];
 
-        if (matchingItem.Code == ItemService.TasksCoin)
+        if (matchingItem.Code == Items.TasksCoin)
         {
             jobs.Add(
                 new DoTaskUntilObtainedItem(
@@ -923,12 +924,10 @@ public class ObtainItem : CharacterJob
         int taskCoinsNeededFromInventory = taskCoinsNeeded;
 
         var taskCoinsInInventory = itemsInInventory.FirstOrDefault(item =>
-            item.Code == ItemService.TasksCoin
+            item.Code == Items.TasksCoin
         );
 
-        var taskCoinsInBank = itemsInBank.FirstOrDefault(item =>
-            item.Code == ItemService.TasksCoin
-        );
+        var taskCoinsInBank = itemsInBank.FirstOrDefault(item => item.Code == Items.TasksCoin);
 
         taskCoinsNeeded -= Math.Min(taskCoinsInInventory?.Quantity ?? 0, taskCoinsNeeded);
 
@@ -941,13 +940,7 @@ public class ObtainItem : CharacterJob
             int amountToWithdraw = Math.Min(taskCoinsNeeded, taskCoinsInBank?.Quantity ?? 0);
 
             jobs.Add(
-                new WithdrawItem(
-                    character,
-                    gameState,
-                    ItemService.TasksCoin,
-                    amountToWithdraw,
-                    true
-                )
+                new WithdrawItem(character, gameState, Items.TasksCoin, amountToWithdraw, true)
             );
 
             taskCoinsInBank!.Quantity -= amountToWithdraw;
@@ -982,9 +975,7 @@ public class ObtainItem : CharacterJob
             }
 
             if (
-                FightSimulator
-                    .CalculateFightOutcome(character.Schema, [], monster, gameState)
-                    .ShouldFight
+                FightSim.CalculateFightOutcome(character.Schema, [], monster, gameState).ShouldFight
             )
             {
                 jobs.Add(new MonsterTask(character, gameState, matchingItem.Code, requiredAmount));
@@ -1144,7 +1135,7 @@ public class ObtainItem : CharacterJob
 
         if (
             gameState.Services.EventService.IsEntityFromEvent(matchingNpcItem.Npc)
-            && !EventService.IsNpcActive(gameState, matchingNpcItem.Npc)
+            && !EventTracker.IsNpcActive(gameState, matchingNpcItem.Npc)
         )
         {
             return new AppError(
@@ -1307,7 +1298,7 @@ public class ObtainItem : CharacterJob
             return false;
         }
 
-        if (item.Type == "resource" && PlayerSkill.AllSkills.Contains(item.Subtype))
+        if (item.Type == "resource" && PlayerSkills.AllSkills.Contains(item.Subtype))
         {
             return false;
         }
@@ -1389,15 +1380,12 @@ public class ObtainItem : CharacterJob
         IEnumerable<ItemInInventory> obtainablePotions = gameState
             .UtilityItemsDict.Select(item =>
             {
-                if (!ItemService.CanCraftItem(item.Value, character))
+                if (!Items.CanCraftItem(item.Value, character))
                 {
                     return null;
                 }
 
-                bool isItemEventRelated = ItemService.DoesItemNeedEventMaterials(
-                    item.Value,
-                    gameState
-                );
+                bool isItemEventRelated = Items.DoesItemNeedEventMaterials(item.Value, gameState);
 
                 // Very rudimentary, but we cannot use the "GetObtainablePotions" function here, since it will create an infinite loop.
                 // Instead, we assume that we cannot acquire items that need event items, if we don't already have them (then they should be in the availableItems list)

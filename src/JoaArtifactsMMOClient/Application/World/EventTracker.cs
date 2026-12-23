@@ -1,16 +1,15 @@
 using Application.ArtifactsApi.Schemas;
 using Application.Services.ApiServices;
+using JoaArtifactsMMOClient.Application.Game;
 
 namespace Application.Services;
 
-public class EventService
+public class EventTracker
 {
     const int ACTIVE_EVENT_EXPIRATION_BUFFER_SECONDS = 60;
     public AccountRequester accountRequester { get; init; }
 
-    private const string Name = "EventService";
-
-    private readonly ILogger<EventService> logger;
+    private readonly ILogger<EventTracker> logger;
 
     private GameState gameState { get; set; }
     public List<EventSchema> Events { get; private set; } = [];
@@ -31,8 +30,8 @@ public class EventService
         private set { _activeEvents = value; }
     }
 
-    public EventService(
-        ILogger<EventService> logger,
+    public EventTracker(
+        ILogger<EventTracker> logger,
         AccountRequester accountRequester,
         GameState gameState
     )

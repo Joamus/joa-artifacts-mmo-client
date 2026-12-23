@@ -4,9 +4,9 @@ using Application.ArtifactsApi.Schemas.Requests;
 using Application.Character;
 using Application.Errors;
 using Application.Jobs;
-using Application.Records;
 using Application.Services;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -28,8 +28,6 @@ public class DepositUnneededItems : CharacterJob
 
     bool preJob { get; init; }
     public MonsterSchema? MonsterSchema { get; set; }
-
-    private static readonly int MIN_FREE_BANK_SLOTS = 10;
 
     // Deposit until hitting this threshold
     private static readonly int MIN_FREE_INVENTORY_SLOTS = 3;
@@ -67,7 +65,7 @@ public class DepositUnneededItems : CharacterJob
 
         var bestFightItems = MonsterSchema is not null
             ? (
-                FightSimulator.FindBestFightEquipmentIncludingInventory(
+                FightSim.FindBestFightEquipmentIncludingInventory(
                     Character,
                     gameState,
                     MonsterSchema
@@ -130,7 +128,7 @@ public class DepositUnneededItems : CharacterJob
 
             ItemSchema matchingItem = gameState.ItemsDict.GetValueOrNull(item.Code)!;
 
-            bool isEquipment = ItemService.EquipmentItemTypes.Contains(matchingItem.Type);
+            bool isEquipment = Items.EquipmentItemTypes.Contains(matchingItem.Type);
 
             int amountEquipped = isEquipment
                 ? Character.GetEquippedItem(item.Code).Sum(item => item.Quantity)
@@ -168,7 +166,7 @@ public class DepositUnneededItems : CharacterJob
                 continue;
             }
 
-            if (ItemService.EquipmentItemTypes.Contains(matchingItem.Type))
+            if (Items.EquipmentItemTypes.Contains(matchingItem.Type))
             {
                 // We should have equipped it if it had high importance - we can always withdraw it again
                 var itemImportance = ItemImportance.Low;
@@ -241,7 +239,7 @@ public class DepositUnneededItems : CharacterJob
 
             var importance = ItemImportance.None;
 
-            if (ItemService.IsTeleportPotion(matchingItem))
+            if (Items.IsTeleportPotion(matchingItem))
             {
                 importance = ItemImportance.Medium;
 
@@ -304,14 +302,14 @@ public class DepositUnneededItems : CharacterJob
             var matchingItem = gameState.ItemsDict.GetValueOrNull(item.Code)!;
 
             // We want to skip non-equipment, but also equipment we have deemed low prio anyway
-            if (!ItemService.EquipmentItemTypes.Contains(matchingItem.Type))
+            if (!Items.EquipmentItemTypes.Contains(matchingItem.Type))
             {
                 continue;
             }
 
             if (matchingItem.Subtype == "tool")
             {
-                var toolEffect = ItemService.GetFirstToolEffect(matchingItem);
+                var toolEffect = Items.GetFirstToolEffect(matchingItem);
 
                 if (toolEffect is null)
                 {
@@ -360,7 +358,7 @@ public class DepositUnneededItems : CharacterJob
             var matchingItem = gameState.ItemsDict.GetValueOrNull(item.Code)!;
 
             if (
-                !ItemService.EquipmentItemTypes.Contains(matchingItem.Type)
+                !Items.EquipmentItemTypes.Contains(matchingItem.Type)
                 || matchingItem.Subtype == "tool"
             )
             {
@@ -369,7 +367,7 @@ public class DepositUnneededItems : CharacterJob
 
             if (
                 MonsterSchema is not null
-                && ItemService.EquipmentItemTypes.Contains(matchingItem.Type)
+                && Items.EquipmentItemTypes.Contains(matchingItem.Type)
                 && !bestFightItems.ContainsKey(item.Code)
             )
             {

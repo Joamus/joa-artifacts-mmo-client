@@ -1,11 +1,10 @@
 using Application.Artifacts.Schemas;
 using Application.Errors;
 using Microsoft.OpenApi.Extensions;
-using OneOf.Types;
 
 namespace Application.Services;
 
-public static class SkillService
+public static class Skills
 {
     public static readonly List<Skill> GatheringSkills =
     [

@@ -4,6 +4,7 @@ using Application.Character;
 using Application.Errors;
 using Application.Services;
 using Applicaton.Jobs.Chores;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -17,7 +18,7 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
 
     public static readonly List<string> SellableEquipmentItemTypes =
     [
-        .. ItemService.EquipmentItemTypes.Where(itemType => itemType != "utility"),
+        .. Items.EquipmentItemTypes.Where(itemType => itemType != "utility"),
     ];
 
     public SellUnusedItems(PlayerCharacter playerCharacter, GameState gameState)
@@ -208,8 +209,7 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
             if (isEquipment && !isEquipmentThatShouldBeSold)
             {
                 int amountToKeep =
-                    EquipmentService.GetAllowedItemAmount(matchingItem)
-                    * gameState.Characters.Count;
+                    Equipment.GetAllowedItemAmount(matchingItem) * gameState.Characters.Count;
 
                 int amountToSell = item.Quantity - amountToKeep;
 

@@ -1,9 +1,9 @@
 using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Errors;
-using Application.Records;
 using Application.Services;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -82,29 +82,27 @@ public class TrainCombat : CharacterJob
             return null;
         }
 
-        var bankItems = await FightSimulator.GetBankItemsForFightSim(character, gameState);
+        var bankItems = await FightSim.GetBankItemsForFightSim(character, gameState);
 
         var obtainablePotions = await character.PlayerActionService.GetObtainablePotions(
             character,
             gameState
         );
 
-        var availableItems = ItemService.MergeItemEntries(
-            bankItems.Union(obtainablePotions).ToList()
-        );
+        var availableItems = Items.MergeItemEntries(bankItems.Union(obtainablePotions).ToList());
 
         List<MonsterCandidate> monsterCandidates =
         [
             .. gameState
                 .AvailableMonsters.Where(monster =>
                     monster.Level <= playerLevel
-                    && CalculationService.DoesActivityGiveXp(playerLevel, monster.Level)
+                    && Calculations.DoesActivityGiveXp(playerLevel, monster.Level)
                 )
                 .Select(monster =>
                 {
                     // Our character might be able to punch above their weight
 
-                    var outcome = FightSimulator
+                    var outcome = FightSim
                         .FindBestFightEquipmentIncludingInventory(
                             character,
                             gameState,
@@ -122,12 +120,7 @@ public class TrainCombat : CharacterJob
                 })
                 .OfType<MonsterCandidate>()
                 .OrderByDescending(
-                    (a) =>
-                        FightEfficiencyCalculator.GetXpPerHourForMonster(
-                            character,
-                            a.Monster,
-                            a.Outcome
-                        )
+                    (a) => FightEfficiency.GetXpPerHourForMonster(character, a.Monster, a.Outcome)
                 ),
         ];
 

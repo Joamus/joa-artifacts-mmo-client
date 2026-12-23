@@ -5,6 +5,7 @@ using Application.Character;
 using Application.Services;
 using Application.Services.ApiServices;
 using Infrastructure;
+using JoaArtifactsMMOClient.Application.Game;
 using JoaArtifactsMMOClientTests.Helpers;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -26,7 +27,7 @@ public class EquipmentServiceTest
             )
         );
 
-        GameState gameState = ServiceHelper.GetPopulatedGameState(bankItemCache);
+        GameState gameState = ApiMockHelper.GetPopulatedGameState(bankItemCache);
 
         List<DropSchema> bankItems = [];
 
@@ -34,9 +35,11 @@ public class EquipmentServiceTest
             .GetBankItems(Arg.Any<PlayerCharacter>(), Arg.Any<bool>())
             .Returns(call => bankItems);
 
+        bankItemCache.GetBankDetails().Returns(call => ApiMockHelper.GetMockedBankDetails());
+
         var character = PlayerCharacterHelper.GetFighterCharacter(gameState, 1);
 
-        var result = await EquipmentService.EnsureFightEquipment(character, gameState, bankItems);
+        var result = await Equipment.EnsureFightEquipment(character, gameState, bankItems);
 
         Assert.Equal("copper_dagger", result!.Code);
     }
@@ -54,7 +57,7 @@ public class EquipmentServiceTest
             )
         );
 
-        GameState gameState = ServiceHelper.GetPopulatedGameState(bankItemCache);
+        GameState gameState = ApiMockHelper.GetPopulatedGameState(bankItemCache);
 
         List<DropSchema> bankItems = [new DropSchema { Code = "copper_dagger", Quantity = 1 }];
 
@@ -62,9 +65,11 @@ public class EquipmentServiceTest
             .GetBankItems(Arg.Any<PlayerCharacter>(), Arg.Any<bool>())
             .Returns(call => bankItems);
 
+        bankItemCache.GetBankDetails().Returns(call => ApiMockHelper.GetMockedBankDetails());
+
         var character = PlayerCharacterHelper.GetFighterCharacter(gameState, 1);
 
-        var result = await EquipmentService.EnsureFightEquipment(character, gameState, bankItems);
+        var result = await Equipment.EnsureFightEquipment(character, gameState, bankItems);
 
         Assert.Equal("copper_helmet", result!.Code);
     }
@@ -82,7 +87,7 @@ public class EquipmentServiceTest
             )
         );
 
-        GameState gameState = ServiceHelper.GetPopulatedGameState(bankItemCache);
+        GameState gameState = ApiMockHelper.GetPopulatedGameState(bankItemCache);
 
         List<DropSchema> bankItems =
         [
@@ -103,9 +108,11 @@ public class EquipmentServiceTest
             .GetBankItems(Arg.Any<PlayerCharacter>(), Arg.Any<bool>())
             .Returns(call => bankItems);
 
+        bankItemCache.GetBankDetails().Returns(call => ApiMockHelper.GetMockedBankDetails());
+
         var character = PlayerCharacterHelper.GetFighterCharacter(gameState, 5);
 
-        var result = await EquipmentService.EnsureFightEquipment(character, gameState, bankItems);
+        var result = await Equipment.EnsureFightEquipment(character, gameState, bankItems);
 
         Assert.Null(result);
     }

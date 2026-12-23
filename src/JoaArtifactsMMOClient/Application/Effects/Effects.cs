@@ -1,9 +1,9 @@
 using Application.ArtifactsApi.Schemas;
-using Application.Services;
 using Applicaton.Services.FightSimulator;
-using Microsoft.OpenApi.Extensions;
 
-public static class EffectService
+namespace Application.Services;
+
+public static class Effects
 {
     public const double PERCENTAGE_PRE_EFFECT_SHOULD_INFLUENCE = 0.85;
     public static readonly List<string> preFightEffects =
@@ -162,9 +162,9 @@ public static class EffectService
         return item.Effects.FirstOrDefault(effect =>
             // SkillService.GatheringSkills.Exists(skill =>
             //     skill.GetDisplayName().FromPascalToSnakeCase() == effect.Code
-            SkillService.GatheringEffectToSkill(effect.Code)
+            Skills.GatheringEffectToSkill(effect.Code)
                 is not null
-            || SkillService.CraftingEffectToSkill(effect.Code) is not null
+            || Skills.CraftingEffectToSkill(effect.Code) is not null
         );
     }
 
@@ -180,7 +180,7 @@ public static class EffectService
     public static bool IsFirstEffectValueBetter(int a, int b)
     {
         // Use absolute values, since gathering/crafting effects are negative
-        return Math.Abs(a) >= Math.Abs(b);
+        return Math.Abs(a) > Math.Abs(b);
     }
 }
 

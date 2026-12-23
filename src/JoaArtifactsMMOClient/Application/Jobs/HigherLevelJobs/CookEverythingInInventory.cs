@@ -2,6 +2,7 @@ using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Errors;
 using Application.Services;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -36,14 +37,14 @@ public class CookEverythingInInventory : CharacterJob
             }
         }
 
-        var jobs = ItemService
+        var jobs = Items
             .GetFoodToCookFromInventoryList(Character, gameState, ingredients)
             .Where(item =>
             {
                 var matchingItem = gameState.ItemsDict[item.Code];
 
-                return ItemService.IsItemCookedFish(matchingItem, gameState)
-                    || ItemService.IsItemCookedMeat(matchingItem, gameState);
+                return Items.IsItemCookedFish(matchingItem, gameState)
+                    || Items.IsItemCookedMeat(matchingItem, gameState);
             })
             .Select(item => new CraftItem(Character, gameState, item.Code, item.Quantity))
             .ToList();

@@ -1,6 +1,7 @@
 using Application.Character;
 using Application.Dtos;
 using Application.Errors;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 

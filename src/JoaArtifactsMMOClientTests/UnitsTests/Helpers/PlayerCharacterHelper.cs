@@ -2,6 +2,7 @@ using Application;
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Responses;
 using Application.Character;
+using JoaArtifactsMMOClient.Application.Game;
 
 namespace JoaArtifactsMMOClientTests.Helpers;
 
@@ -9,7 +10,7 @@ public static class PlayerCharacterHelper
 {
     public static PlayerCharacter GetFighterCharacter(GameState gameState, int level)
     {
-        var apiRequester = ServiceHelper.GetTestApiRequester();
+        var apiRequester = ApiMockHelper.GetTestApiRequester();
 
         CharacterSchema schema = new CharacterSchema
         {

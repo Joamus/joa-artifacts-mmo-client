@@ -4,6 +4,7 @@ using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Records;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
 using JoaArtifactsMMOClientTests.Helpers;
 using NSubstitute;
 using OneOf.Types;
@@ -17,7 +18,7 @@ public class FightSimulatorTest
     )]
     public void FindBestFightEquipment_ShouldUseBestWeapon()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var yellowSlime = gameState.MonstersDict["yellow_slime"];
 
@@ -32,7 +33,7 @@ public class FightSimulatorTest
             new() { Item = woodenStaff, Quantity = 1 },
         ];
 
-        var result = FightSimulator
+        var result = FightSim
             .FindBestFightEquipment(character, gameState, yellowSlime, itemsInInventory)
             .SimResult;
 
@@ -45,7 +46,7 @@ public class FightSimulatorTest
     )]
     public void FindBestFightEquipment_ShouldUseHighestHpArmor()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var yellowSlime = gameState.MonstersDict["yellow_slime"];
 
@@ -62,7 +63,7 @@ public class FightSimulatorTest
             new() { Item = ironArmor, Quantity = 1 },
         ];
 
-        var result = FightSimulator
+        var result = FightSim
             .FindBestFightEquipment(character, gameState, yellowSlime, itemsInInventory)
             .SimResult;
 
@@ -74,7 +75,7 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should not use 'small_health_potion', because the fight is too easy")]
     public void FindBestFightEquipment_ShouldNotUsePotion()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var yellowSlime = gameState.MonstersDict["yellow_slime"];
 
@@ -91,7 +92,7 @@ public class FightSimulatorTest
             new() { Item = smallHealthPotion, Quantity = 100 },
         ];
 
-        var result = FightSimulator
+        var result = FightSim
             .FindBestFightEquipment(character, gameState, yellowSlime, itemsInInventory)
             .SimResult;
 
@@ -103,7 +104,7 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should use 'small_health_potion', because the fight requires it")]
     public void FindBestFightEquipment_ShouldUsePotion()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var monster = gameState.MonstersDict["flying_snake"];
 
@@ -120,7 +121,7 @@ public class FightSimulatorTest
             new() { Item = smallHealthPotion, Quantity = 100 },
         ];
 
-        var result = FightSimulator
+        var result = FightSim
             .FindBestFightEquipment(character, gameState, monster, itemsInInventory)
             .SimResult;
 
@@ -135,7 +136,7 @@ public class FightSimulatorTest
     )]
     public void FindBestFightEquipment_ShouldUseHpPotionAndBoost()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var monster = gameState.MonstersDict["flying_snake"];
 
@@ -160,7 +161,7 @@ public class FightSimulatorTest
                 new() { Item = airBoostPotion, Quantity = 100 },
             ];
 
-            var result = FightSimulator
+            var result = FightSim
                 .FindBestFightEquipment(character, gameState, monster, itemsInInventory)
                 .SimResult;
 
@@ -186,7 +187,7 @@ public class FightSimulatorTest
                 new() { Item = smallHealthPotion, Quantity = 100 },
             ];
 
-            var result = FightSimulator
+            var result = FightSim
                 .FindBestFightEquipment(character, gameState, monster, itemsInInventory)
                 .SimResult;
 
@@ -209,7 +210,7 @@ public class FightSimulatorTest
     )]
     public void GetBetterItemsToWithdraw_ShouldWithdrawItemsFromBank()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var monster = gameState.MonstersDict["flying_snake"];
 
@@ -225,14 +226,14 @@ public class FightSimulatorTest
             new DropSchema { Code = "snakeskin_legs_armor", Quantity = 1 },
         ];
 
-        character.Schema = PlayerActionService.SimulateItemEquip(
+        character.Schema = PlayerActions.SimulateItemEquip(
             character.Schema,
             null,
             weapon,
             "WeaponSlot",
             1
         );
-        character.Schema = PlayerActionService.SimulateItemEquip(
+        character.Schema = PlayerActions.SimulateItemEquip(
             character.Schema,
             null,
             armor,
@@ -240,7 +241,7 @@ public class FightSimulatorTest
             1
         );
 
-        var result = FightSimulator
+        var result = FightSim
             .FindBestFightEquipment(
                 character,
                 gameState,
@@ -265,7 +266,7 @@ public class FightSimulatorTest
     )]
     public void FindBestFightEquipment_UseBetterEquipmentIfWorseIsEquipped()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var monster = gameState.MonstersDict["flying_snake"];
 
@@ -281,14 +282,14 @@ public class FightSimulatorTest
             new DropSchema { Code = "snakeskin_legs_armor", Quantity = 1 },
         ];
 
-        character.Schema = PlayerActionService.SimulateItemEquip(
+        character.Schema = PlayerActions.SimulateItemEquip(
             character.Schema,
             null,
             weapon,
             "WeaponSlot",
             1
         );
-        character.Schema = PlayerActionService.SimulateItemEquip(
+        character.Schema = PlayerActions.SimulateItemEquip(
             character.Schema,
             null,
             armor,
@@ -300,7 +301,7 @@ public class FightSimulatorTest
         //     .BankItemCache.GetBankItems(Arg.Any<PlayerCharacter>(), Arg.Any<bool>())
         //     .Returns(call => bankItems);
 
-        var result = FightSimulator
+        var result = FightSim
             .FindBestFightEquipment(
                 character,
                 gameState,
@@ -323,7 +324,7 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should find best equipment in GetItemsWorthSimming")]
     public void GetItemsWorthSimming_ShouldFindBestUpgrade()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         List<ItemInInventory> items =
         [
@@ -343,7 +344,7 @@ public class FightSimulatorTest
             },
         ];
 
-        var result = FightSimulator.GetItemsWorthSimming(items);
+        var result = FightSim.GetItemsWorthSimming(items);
 
         // These items are downgrades, the exact same or worse stats
         Assert.False(result.Exists(item => item.Item.Code == "life_amulet"));
@@ -360,7 +361,7 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should win the boss fight against KingSlime", Skip = "Revise")]
     public void SimulateBossFightOutcome_ShouldWinAgainstKingSlime()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var mainCharacter = PlayerCharacterHelper.GetFighterCharacter(gameState, 15);
 
@@ -401,7 +402,7 @@ public class FightSimulatorTest
 
         var monster = gameState.MonstersDict["king_slime"];
 
-        var bossResults = FightSimulator.SimulateBossFightOutcome(
+        var bossResults = FightSim.SimulateBossFightOutcome(
             mainCharacter,
             [helperCharacter1, helperCharacter2],
             gameState,
@@ -439,7 +440,7 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should win the boss fight against Pixie")]
     public void SimulateBossFightOutcome_ShouldWinAgainstPixie()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var mainCharacter = PlayerCharacterHelper.GetFighterCharacter(gameState, 45);
 
@@ -504,7 +505,7 @@ public class FightSimulatorTest
 
         var monster = gameState.MonstersDict["pixie"];
 
-        var bossResults = FightSimulator.SimulateBossFightOutcome(
+        var bossResults = FightSim.SimulateBossFightOutcome(
             mainCharacter,
             [helperCharacter1, helperCharacter2],
             gameState,
@@ -542,7 +543,7 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should not win against baby_red_dragon")]
     public void SimulateBossFightOutcome_ShouldWinAgainstBabyRedDragon()
     {
-        GameState gameState = ServiceHelper.GetPopulatedGameState();
+        GameState gameState = ApiMockHelper.GetPopulatedGameState();
 
         var mainCharacter = PlayerCharacterHelper.GetFighterCharacter(gameState, 50);
 
@@ -568,7 +569,7 @@ public class FightSimulatorTest
 
         var monster = gameState.MonstersDict["baby_red_dragon"];
 
-        var fightResults = FightSimulator.FindBestFightEquipment(
+        var fightResults = FightSim.FindBestFightEquipment(
             mainCharacter,
             gameState,
             monster,
@@ -581,7 +582,7 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should not allow any potions used at level 10")]
     public void GetAllowedAmountOfPotionsUsed_NoPotionsBelow10()
     {
-        int result = FightSimulator.GetAllowedAmountOfPotionsUsed(
+        int result = FightSim.GetAllowedAmountOfPotionsUsed(
             CreateMockMonster(9, MonsterType.Normal),
             false
         );
@@ -592,7 +593,7 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should only allow 1 potion used at level 19")]
     public void GetAllowedAmountOfPotionsUsed_1PotionBelow19()
     {
-        int result = FightSimulator.GetAllowedAmountOfPotionsUsed(
+        int result = FightSim.GetAllowedAmountOfPotionsUsed(
             CreateMockMonster(19, MonsterType.Normal),
             false
         );
@@ -602,7 +603,7 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should only allow 2 potions used at level 29")]
     public void GetAllowedAmountOfPotionsUsed_2PotionBelow19()
     {
-        int result = FightSimulator.GetAllowedAmountOfPotionsUsed(
+        int result = FightSim.GetAllowedAmountOfPotionsUsed(
             CreateMockMonster(29, MonsterType.Normal),
             false
         );
@@ -612,8 +613,9 @@ public class FightSimulatorTest
     [Fact(DisplayName = "Should only allow 3 potions used at level 29")]
     public void GetAllowedAmountOfPotionsUsed_3PotionBelow19()
     {
-        int result = FightSimulator.GetAllowedAmountOfPotionsUsed(
-            CreateMockMonster(39, MonsterType.Normal), false
+        int result = FightSim.GetAllowedAmountOfPotionsUsed(
+            CreateMockMonster(39, MonsterType.Normal),
+            false
         );
         Assert.Equal(3, result);
     }

@@ -5,6 +5,7 @@ using Application.Errors;
 using Application.Jobs.Chores;
 using Application.Services;
 using Applicaton.Jobs.Chores;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -146,7 +147,7 @@ public class RestockPotions : CharacterJob, ICharacterChoreJob
         foreach (var character in gameState.Characters)
         {
             var usablePotions = potions
-                .Where(item => ItemService.CanUseItem(item, character.Schema, gameState))
+                .Where(item => Items.CanUseItem(item, character.Schema, gameState))
                 .ToList();
 
             List<ItemSchema> potionsForCharacter = [];
@@ -284,8 +285,8 @@ public class RestockPotions : CharacterJob, ICharacterChoreJob
         foreach (var item in gameState.Items)
         {
             if (
-                ItemService.IsTeleportPotion(item)
-                && ItemService.CanUseItem(item, highestLevelCharacter.Schema, gameState)
+                Items.IsTeleportPotion(item)
+                && Items.CanUseItem(item, highestLevelCharacter.Schema, gameState)
             )
             {
                 int amountInBank = bankItemsDict.GetValueOrDefault(item.Code)?.Quantity ?? 0;

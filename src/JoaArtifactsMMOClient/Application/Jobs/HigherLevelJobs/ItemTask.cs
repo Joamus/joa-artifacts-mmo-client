@@ -3,6 +3,7 @@ using Application.Dtos;
 using Application.Errors;
 using Application.Services;
 using Applicaton.Jobs;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -33,8 +34,7 @@ public class ItemTask : CharacterJob
         {
             logger.LogInformation($"{JobName}: [{Character.Schema.Name}] onSuccessHook: running");
 
-            var taskCoinsAmount =
-                Character.GetItemFromInventory(ItemService.TasksCoin)?.Quantity ?? 0;
+            var taskCoinsAmount = Character.GetItemFromInventory(Items.TasksCoin)?.Quantity ?? 0;
 
             if (taskCoinsAmount > 0)
             {
@@ -42,7 +42,7 @@ public class ItemTask : CharacterJob
                     $"{JobName}: [{Character.Schema.Name}] onSuccessHook: found {taskCoinsAmount} task coins - queue depositing them"
                 );
                 await Character.QueueJob(
-                    new DepositItem(Character, gameState, ItemService.TasksCoin, taskCoinsAmount),
+                    new DepositItem(Character, gameState, Items.TasksCoin, taskCoinsAmount),
                     true
                 );
             }

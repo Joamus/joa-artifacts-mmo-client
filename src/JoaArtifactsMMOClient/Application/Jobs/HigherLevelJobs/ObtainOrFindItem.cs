@@ -1,6 +1,7 @@
 using Application.Character;
 using Application.Errors;
 using Application.Services;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -90,7 +91,7 @@ public class ObtainOrFindItem : CharacterJob
         if (amountLeft > 0)
         {
             jobs.Add(
-                ItemService.GetObtainOrCraftForJob(
+                Items.GetObtainOrCraftForJob(
                     character,
                     gameState,
                     gameState.ItemsDict.GetValueOrNull(code)!,

@@ -7,11 +7,11 @@ using Application.Errors;
 using Application.Jobs;
 using Application.Records;
 using Applicaton.Services.FightSimulator;
-using Microsoft.VisualBasic;
+using JoaArtifactsMMOClient.Application.Game;
 
 namespace Application.Services;
 
-public static class ItemService
+public static class Items
 {
     public static readonly List<string> EquipmentItemTypes =
     [
@@ -135,7 +135,7 @@ public static class ItemService
                 condition.Operator == ItemConditionOperator.AchievementUnlocked
                 && !gameState.Services.AchievementService.AccountAchievements.Exists(achievement =>
                     achievement.Code == condition.Code
-                    && AchievementService.IsAchievementCompleted(achievement)
+                    && AchievementTracker.IsAchievementCompleted(achievement)
                 )
             )
             {
@@ -246,7 +246,7 @@ public static class ItemService
             potentialFoodsToCook.Add(food.Value);
         }
 
-        CalculationService.SortItemsBasedOnEffect(potentialFoodsToCook, "heal");
+        Calculations.SortItemsBasedOnEffect(potentialFoodsToCook, "heal");
 
         List<DropSchema> foodsToCook = [];
 
@@ -366,7 +366,7 @@ public static class ItemService
                     return drop.Code == code && drop.Rate > 0;
                 }
 
-                var skillLevel = character.GetSkillLevel(SkillService.GetSkillName(resource.Skill));
+                var skillLevel = character.GetSkillLevel(Skills.GetSkillName(resource.Skill));
 
                 bool betterDropRate =
                     drop.Code == code && drop.Rate < resourceWithDropRate.Value.dropRate;
@@ -439,7 +439,7 @@ public static class ItemService
             bankItemsDict
         );
 
-        itemsForSimming = FightSimulator.GetItemsWorthSimming(itemsForSimming);
+        itemsForSimming = FightSim.GetItemsWorthSimming(itemsForSimming);
 
         Dictionary<string, EquipmentSlot> relevantItemsDict = [];
 
@@ -450,7 +450,7 @@ public static class ItemService
 
         itemsForSimming = [.. itemsForSimming.Union(obtainablePotions)];
 
-        var result = FightSimulator
+        var result = FightSim
             .FindBestFightEquipment(character, gameState, monster, itemsForSimming)
             .SimResult;
 
@@ -501,10 +501,10 @@ public static class ItemService
 
         List<string> skillNames =
         [
-            .. SkillService.AllSkills.SelectMany(skill =>
+            .. Skills.AllSkills.SelectMany(skill =>
             {
-                var craftingSkill = SkillService.SkillToCraftingEffect(skill);
-                var gatheringSkill = SkillService.SkillToGatheringEffect(skill);
+                var craftingSkill = Skills.SkillToCraftingEffect(skill);
+                var gatheringSkill = Skills.SkillToGatheringEffect(skill);
 
                 List<string> result =
                 [
@@ -530,8 +530,8 @@ public static class ItemService
             }
 
             var bestEffect = matchingItem.Effects.FirstOrDefault(effect =>
-                SkillService.GatheringEffectToSkill(effect.Code) is not null
-                || SkillService.CraftingEffectToSkill(effect.Code) is not null
+                Skills.GatheringEffectToSkill(effect.Code) is not null
+                || Skills.CraftingEffectToSkill(effect.Code) is not null
             );
 
             if (bestEffect is null)
@@ -633,7 +633,7 @@ public static class ItemService
         bool highLevelItemHasAllEffectsOfLowLevelItem = lowestLevelItem.Effects.All(lowEffect =>
             highestLevelItem.Effects.Exists(highEffect =>
                 highEffect.Code == lowEffect.Code
-                && EffectService.IsFirstEffectBetter(highEffect, lowEffect)
+                && Effects.IsFirstEffectBetter(highEffect, lowEffect)
             )
         );
 
@@ -819,12 +819,10 @@ public static class ItemService
             }
 
             entityLevel = matchingResource.Level;
-            characterLevel = character.GetSkillLevel(
-                SkillService.GetSkillName(matchingResource.Skill)
-            );
+            characterLevel = character.GetSkillLevel(Skills.GetSkillName(matchingResource.Skill));
         }
 
-        return PlayerActionService.GetBestNonCombatEffectWithLevelDiff(characterLevel, entityLevel);
+        return PlayerActions.GetBestNonCombatEffectWithLevelDiff(characterLevel, entityLevel);
     }
 
     public static bool IsItemCookedFish(ItemSchema item, GameState gameState)
@@ -876,9 +874,9 @@ public static class ItemService
         return item.Subtype == "tool"
             && item.Effects.Exists(effect =>
             {
-                var skillGatheringEffect = SkillService.SkillToGatheringEffect(skill);
+                var skillGatheringEffect = Skills.SkillToGatheringEffect(skill);
 
-                var effectGatheringEffect = SkillService.GatheringEffectToSkill(effect.Code);
+                var effectGatheringEffect = Skills.GatheringEffectToSkill(effect.Code);
 
                 return skillGatheringEffect == effectGatheringEffect;
             });
@@ -1007,8 +1005,8 @@ public static class ItemService
     {
         var toolEffect = item.Effects.FirstOrDefault(effect =>
         {
-            return SkillService.GatheringEffectToSkill(effect.Code) is not null
-                || SkillService.CraftingEffectToSkill(effect.Code) is not null;
+            return Skills.GatheringEffectToSkill(effect.Code) is not null
+                || Skills.CraftingEffectToSkill(effect.Code) is not null;
         });
 
         return toolEffect;

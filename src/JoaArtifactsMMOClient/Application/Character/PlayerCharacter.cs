@@ -11,8 +11,9 @@ using Application.Jobs.Chores;
 using Application.Jobs.Orchestrators;
 using Application.Records;
 using Application.Services;
-using Application.Services.ApiServices;
 using Infrastructure;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using Microsoft.OpenApi.Extensions;
 using OneOf;
 using OneOf.Types;
@@ -84,7 +85,7 @@ public class PlayerCharacter
     private readonly ApiRequester ApiRequester;
 
     [JsonIgnore]
-    public PlayerActionService PlayerActionService { get; init; }
+    public PlayerActions PlayerActionService { get; init; }
 
     [JsonIgnore]
     public ILogger Logger { get; init; }
@@ -144,7 +145,7 @@ public class PlayerCharacter
         {
             foreach (var role in characterConfig.Roles)
             {
-                var skill = SkillService.GetSkillFromName(role);
+                var skill = Skills.GetSkillFromName(role);
                 if (skill is not null && !roles.Exists(role => role == skill))
                 {
                     roles.Add((Skill)skill);
@@ -162,8 +163,8 @@ public class PlayerCharacter
         Chores = chores;
         OfferingData = offerings;
 
-        PlayerActionService = new PlayerActionService(
-            AppLogger.loggerFactory.CreateLogger<PlayerActionService>(),
+        PlayerActionService = new PlayerActions(
+            AppLogger.loggerFactory.CreateLogger<PlayerActions>(),
             GameState,
             this
         );
@@ -676,7 +677,7 @@ public class PlayerCharacter
 
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
 
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
@@ -703,7 +704,7 @@ public class PlayerCharacter
 
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
 
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
@@ -771,7 +772,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<FightResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
 
             foreach (var character in result.Data.Characters)
@@ -808,7 +809,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -832,10 +833,7 @@ public class PlayerCharacter
             response = await ApiRequester.PostAsync($"/my/{Schema.Name}/action/gathering", null);
 
             content = await response.Content.ReadAsStringAsync();
-            result = JsonSerializer.Deserialize<GatherResponse>(
-                content,
-                ApiRequester.getJsonOptions()
-            );
+            result = JsonSerializer.Deserialize<GatherResponse>(content, ApiRequester.JsonOptions);
         }
         finally
         {
@@ -885,7 +883,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
 
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
@@ -916,7 +914,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -947,7 +945,7 @@ public class PlayerCharacter
 
             var result = JsonSerializer.Deserialize<BankGoldTransactionResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -976,7 +974,7 @@ public class PlayerCharacter
 
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -1007,7 +1005,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -1042,7 +1040,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             );
         }
         finally
@@ -1083,7 +1081,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -1283,7 +1281,7 @@ public class PlayerCharacter
         var content = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
             content,
-            ApiRequester.getJsonOptions()
+            ApiRequester.JsonOptions
         )!;
         await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
     }
@@ -1328,7 +1326,7 @@ public class PlayerCharacter
         var content = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
             content,
-            ApiRequester.getJsonOptions()
+            ApiRequester.JsonOptions
         )!;
         await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
     }
@@ -1365,7 +1363,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<RecycleResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
 
@@ -1389,7 +1387,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -1416,7 +1414,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -1441,7 +1439,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<TasksExchangeResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
 
@@ -1468,7 +1466,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -1493,7 +1491,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -1550,7 +1548,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
 
@@ -1581,7 +1579,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
 
@@ -1610,7 +1608,7 @@ public class PlayerCharacter
             var content = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }
@@ -1638,7 +1636,7 @@ public class PlayerCharacter
 
             var result = JsonSerializer.Deserialize<GenericCharacterResponse>(
                 content,
-                ApiRequester.getJsonOptions()
+                ApiRequester.JsonOptions
             )!;
             await PostTaskHandler(result.Data.Cooldown, result.Data.Character);
         }

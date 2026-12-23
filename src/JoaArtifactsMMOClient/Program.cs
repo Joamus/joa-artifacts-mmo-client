@@ -5,6 +5,8 @@ using Application.Jobs.Chores;
 using Application.Services;
 using Application.Services.ApiServices;
 using Infrastructure;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using Microsoft.OpenApi.Models;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;

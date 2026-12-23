@@ -7,6 +7,7 @@ using Application.Records;
 using Application.Services;
 using Applicaton.Jobs.Chores;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
 using Microsoft.OpenApi.Extensions;
 using OneOf;
 using OneOf.Types;
@@ -148,8 +149,8 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
                 .Effects.Select(effect =>
                 {
                     var skill =
-                        SkillService.GatheringEffectToSkill(effect.Code)?.GetDisplayName()
-                        ?? SkillService.CraftingEffectToSkill(effect.Code)?.GetDisplayName()
+                        Skills.GatheringEffectToSkill(effect.Code)?.GetDisplayName()
+                        ?? Skills.CraftingEffectToSkill(effect.Code)?.GetDisplayName()
                         ?? null;
 
                     return skill;
@@ -199,7 +200,7 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
             // Check each character, and see if they have better tools equipped
             else if (matchingItem.Subtype == "tool")
             {
-                var toolEffect = EffectService.GetSkillEffectFromItem(matchingItem)!;
+                var toolEffect = Effects.GetSkillEffectFromItem(matchingItem)!;
 
                 int amountWithWorseTool = gameState.Characters.Count(character =>
                 {
@@ -222,9 +223,7 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
 
                     bool hasBetterTool = itemsInInventory.Exists(tool =>
                     {
-                        var toolEffectInventoryItem = EffectService.GetSkillEffectFromItem(
-                            tool.Item
-                        );
+                        var toolEffectInventoryItem = Effects.GetSkillEffectFromItem(tool.Item);
 
                         // With tools, the lower effect the better, e.g. -30 is better than -10.
                         return toolEffectInventoryItem is not null
@@ -274,7 +273,7 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
 
     public static bool IsItemRecycleable(ItemSchema item)
     {
-        return item.Craft is not null && ItemService.RecycableItemTypes.Contains(item.Type);
+        return item.Craft is not null && Items.RecycableItemTypes.Contains(item.Type);
     }
 
     public static int GetLowestCharacterLevel(GameState gameState, bool excludeSupportCharacters)
@@ -315,7 +314,7 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
 
         foreach (var character in gameState.Characters)
         {
-            var relevantItemsFromSim = FightSimulator.GetItemsRelevantMonsters(
+            var relevantItemsFromSim = FightSim.GetItemsRelevantMonsters(
                 character,
                 gameState,
                 [.. items.Select(item => new ItemInInventory { Item = item, Quantity = 100 })],
@@ -361,7 +360,7 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
 
         foreach (var item in items)
         {
-            if (!ItemService.CanUseItem(item, character.Schema, gameState))
+            if (!Items.CanUseItem(item, character.Schema, gameState))
             {
                 continue;
             }

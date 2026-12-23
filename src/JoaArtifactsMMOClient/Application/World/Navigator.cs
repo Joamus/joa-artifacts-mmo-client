@@ -1,16 +1,15 @@
-using System.Net;
-using System.Runtime.CompilerServices;
 using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Errors;
 using Application.Jobs;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using Microsoft.OpenApi.Extensions;
 using OneOf;
-using OneOf.Types;
 
 namespace Application.Services;
 
-public class NavigationService
+public class Navigator
 {
     public const string ChristmasIsland = "Christmas Island";
     public const string SandwhisperIsle = "Sandwhisper Isle";
@@ -22,19 +21,19 @@ public class NavigationService
 
     private readonly GameState gameState;
     private const string Name = "NavigationService";
-    private readonly ILogger<NavigationService> Logger;
+    private readonly ILogger<Navigator> Logger;
 
     private readonly PlayerCharacter character;
 
-    public PathfindingService PathfindingService { get; private set; }
+    public Pathfinder PathfindingService { get; private set; }
 
-    public NavigationService(PlayerCharacter character, GameState gameState)
+    public Navigator(PlayerCharacter character, GameState gameState)
     {
         this.gameState = gameState;
         this.character = character;
 
-        Logger = AppLogger.loggerFactory.CreateLogger<NavigationService>();
-        PathfindingService = PathfindingService.GetInstance(this.gameState.Maps);
+        Logger = AppLogger.loggerFactory.CreateLogger<Navigator>();
+        PathfindingService = Pathfinder.GetInstance(this.gameState.Maps);
     }
 
     public async Task<OneOf<AppError, NavigateToResult>> NavigateTo(
@@ -124,7 +123,7 @@ public class NavigationService
         var maps = GetMapsForContent(gameState, contentCode)
             .Select(map =>
             {
-                int distance = CalculationService.CalculateDistanceToMap(
+                int distance = Calculations.CalculateDistanceToMap(
                     currentMap.X,
                     currentMap.Y,
                     map.X,
@@ -229,7 +228,7 @@ public class NavigationService
                     && !gameState.Services.AchievementService.AccountAchievements.Exists(
                         achievement =>
                             achievement.Code == condition.Code
-                            && AchievementService.IsAchievementCompleted(achievement)
+                            && AchievementTracker.IsAchievementCompleted(achievement)
                     )
                 )
                 {
@@ -549,7 +548,7 @@ public class NavigationService
                 continue;
             }
 
-            int cost = CalculationService.CalculateDistanceToMap(
+            int cost = Calculations.CalculateDistanceToMap(
                 currentMap.X,
                 currentMap.Y,
                 map.X,
@@ -585,13 +584,13 @@ public class NavigationService
         monsterMaps.Sort(
             (a, b) =>
             {
-                int aDistance = CalculationService.CalculateDistanceToMap(
+                int aDistance = Calculations.CalculateDistanceToMap(
                     a.X,
                     a.Y,
                     currentMap.X,
                     currentMap.Y
                 );
-                int bDistance = CalculationService.CalculateDistanceToMap(
+                int bDistance = Calculations.CalculateDistanceToMap(
                     b.X,
                     b.Y,
                     currentMap.X,
@@ -681,7 +680,7 @@ public class NavigationService
 
     public static int CalculateMovementCostSeconds(MapSchema mapA, MapSchema mapB)
     {
-        int cost = CalculationService.CalculateDistanceToMap(mapA.X, mapA.Y, mapB.X, mapB.Y);
+        int cost = Calculations.CalculateDistanceToMap(mapA.X, mapA.Y, mapB.X, mapB.Y);
 
         return cost * COOLDOWN_PER_MAP_SECONDS;
     }
@@ -876,7 +875,7 @@ public class NavigationService
     public static int GetDistanceFromNavigationSteps(NavigationStepsAndRequirements steps)
     {
         return steps.Steps.Sum(step =>
-            CalculationService.CalculateDistanceToMap(
+            Calculations.CalculateDistanceToMap(
                 step.CurrentMap.X,
                 step.CurrentMap.Y,
                 step.Move.X,

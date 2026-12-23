@@ -1,12 +1,12 @@
-using Application;
 using Application.ArtifactsApi.Schemas;
 using Application.Character;
 using Application.Jobs.Orchestrators;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
 
 namespace Application.Services;
 
-public static class FightEfficiencyCalculator
+public static class FightEfficiency
 {
     const float PERCENTAGE_IMPROVEMENT_BOSS_FIGHT_SHOULD_BE = 0.40f;
     public const int SECONDS_PER_TURN = 2;
@@ -62,14 +62,14 @@ public static class FightEfficiencyCalculator
             .Monsters.Where(monster => monster.Level <= character.Schema.Level)
             .OrderByDescending(monster => monster.Level);
 
-        var bankItems = ItemService.DropSchemaListToItemInInventoryList(
+        var bankItems = Items.DropSchemaListToItemInInventoryList(
             await gameState.Services.BankItemCache.GetBankItems(character),
             gameState.ItemsDict
         );
 
         foreach (var monster in monsterCandidates)
         {
-            var fightSim = FightSimulator
+            var fightSim = FightSim
                 .FindBestFightEquipmentIncludingInventory(character, gameState, monster, bankItems)
                 .SimResult;
 
@@ -123,11 +123,7 @@ public static class FightEfficiencyCalculator
         FightOutcome outcome
     )
     {
-        int xpForFight = CalculationService.GetXpForFight(
-            character,
-            [character.Schema.Level],
-            monster
-        );
+        int xpForFight = Calculations.GetXpForFight(character, [character.Schema.Level], monster);
 
         int fightLength = TotalSecondsCostForFight(outcome);
 

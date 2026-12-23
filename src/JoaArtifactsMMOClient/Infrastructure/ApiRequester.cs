@@ -2,8 +2,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using Application;
-using Application.Errors;
+using JoaArtifactsMMOClient.Infrastructure;
 
 namespace Infrastructure;
 
@@ -28,20 +27,16 @@ public partial class ApiRequester
         .CreateLogger<ApiRequester>();
 
     // Putting them here for global access
-    public static JsonSerializerOptions getJsonOptions()
+    private static JsonSerializerOptions BuildJsonOptions()
     {
-        if (_jsonOptions is null)
+        var jsonOptions = new JsonSerializerOptions
         {
-            _jsonOptions = new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-            };
-            _jsonOptions.Converters.Add(
-                new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)
-            );
-        }
+            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        };
 
-        return _jsonOptions;
+        jsonOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower));
+
+        return jsonOptions;
     }
 
     public void ResetErrorRequestCounter()
@@ -49,7 +44,7 @@ public partial class ApiRequester
         AMOUNT_OF_500_REQUESTS = 0;
     }
 
-    private static JsonSerializerOptions _jsonOptions;
+    public static readonly JsonSerializerOptions JsonOptions = BuildJsonOptions();
 
     private HttpClient _httpClient { get; set; }
 

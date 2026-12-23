@@ -1,6 +1,8 @@
 using Application.Errors;
 using Application.Jobs;
 using Application.Services;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 
 namespace Application;
 

@@ -7,12 +7,12 @@ using Application.Dtos;
 using Application.Jobs;
 using Application.Jobs.Chores;
 using Application.Jobs.Orchestrators;
-using Application.Records;
 using Applicaton.Jobs;
 using Applicaton.Jobs.Chores;
 using Applicaton.Services.FightSimulator;
+using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using Microsoft.OpenApi.Extensions;
-using OneOf.Types;
 
 namespace Application.Services;
 
@@ -264,7 +264,7 @@ public class PlayerAI
             .. gameState.Items.Where(item =>
                 // Don't really care for the seasonal stuff at the moment, but maybe we should
                 item.Type == "artifact"
-                && ItemService.CanUseItem(item, Character.Schema, gameState)
+                && Items.CanUseItem(item, Character.Schema, gameState)
                 && !item.Name.Contains("Christmas")
             ),
         ];
@@ -382,7 +382,7 @@ public class PlayerAI
 
         Logger.LogInformation($"{Name}: [{Character.Schema.Name}]: Ensure fight equipment");
 
-        var job = await EquipmentService.EnsureFightEquipment(
+        var job = await Equipment.EnsureFightEquipment(
             Character,
             gameState,
             await gameState.Services.BankItemCache.GetBankItems(Character)
@@ -409,7 +409,7 @@ public class PlayerAI
         // so we just want to return early if our characters cannot even use it
         var satchel = gameState.ItemsDict["satchel"]!;
 
-        if (!ItemService.CanUseItem(satchel, Character.Schema, gameState))
+        if (!Items.CanUseItem(satchel, Character.Schema, gameState))
         {
             return null;
         }
@@ -429,7 +429,7 @@ public class PlayerAI
 
         foreach (var item in bagItems)
         {
-            if (!ItemService.CanUseItem(item, Character.Schema, gameState))
+            if (!Items.CanUseItem(item, Character.Schema, gameState))
             {
                 continue;
             }
@@ -484,7 +484,7 @@ public class PlayerAI
 
             foreach (var inventoryBag in otherBagsInInventory)
             {
-                if (!ItemService.CanUseItem(inventoryBag.Item, Character.Schema, gameState))
+                if (!Items.CanUseItem(inventoryBag.Item, Character.Schema, gameState))
                 {
                     continue;
                 }
@@ -538,7 +538,7 @@ public class PlayerAI
 
         bool hasUsableWeapon = weaponsInInventory.Exists(weapon =>
             weapon.Item.Subtype != "tool"
-            && ItemService.CanUseItem(weapon.Item, Character.Schema, gameState)
+            && Items.CanUseItem(weapon.Item, Character.Schema, gameState)
         );
 
         if (hasUsableWeapon)
@@ -559,7 +559,7 @@ public class PlayerAI
                 continue;
             }
 
-            if (!ItemService.CanUseItem(matchingItem, Character.Schema, gameState))
+            if (!Items.CanUseItem(matchingItem, Character.Schema, gameState))
             {
                 continue;
             }
@@ -589,7 +589,7 @@ public class PlayerAI
     {
         Logger.LogInformation($"{Name}: [{Character.Schema.Name}]: EnsureTools: Start");
 
-        var bestTools = await ItemService.GetBestTools(Character, gameState, null);
+        var bestTools = await Items.GetBestTools(Character, gameState, null);
 
         ItemSchema? equippedWeapon = gameState.ItemsDict.GetValueOrNull(
             Character.Schema.WeaponSlot
@@ -600,8 +600,8 @@ public class PlayerAI
         foreach (var tool in bestTools)
         {
             SimpleEffectSchema effect = tool.Effects.First(effect =>
-                SkillService.GatheringEffectToSkill(effect.Code) is not null
-                || SkillService.CraftingEffectToSkill(effect.Code) is not null
+                Skills.GatheringEffectToSkill(effect.Code) is not null
+                || Skills.CraftingEffectToSkill(effect.Code) is not null
             );
 
             if (skipEffects.Contains(effect.Code))
@@ -638,11 +638,7 @@ public class PlayerAI
 
             if (equippedWeapon is not null)
             {
-                var bestUpgrade = ItemService.GetBestToolIfUpgrade(
-                    equippedWeapon,
-                    tool,
-                    effect.Code
-                );
+                var bestUpgrade = Items.GetBestToolIfUpgrade(equippedWeapon, tool, effect.Code);
 
                 if (bestUpgrade is not null)
                 {
@@ -660,16 +656,12 @@ public class PlayerAI
 
             foreach (var inventoryTool in otherToolsInInventory)
             {
-                if (!ItemService.CanUseItem(inventoryTool.Item, Character.Schema, gameState))
+                if (!Items.CanUseItem(inventoryTool.Item, Character.Schema, gameState))
                 {
                     continue;
                 }
 
-                var bestUpgrade = ItemService.GetBestToolIfUpgrade(
-                    inventoryTool.Item,
-                    tool,
-                    effect.Code
-                );
+                var bestUpgrade = Items.GetBestToolIfUpgrade(inventoryTool.Item, tool, effect.Code);
 
                 if (bestUpgrade is not null)
                 {
@@ -982,7 +974,7 @@ public class PlayerAI
         {
             var bankItems = await gameState.Services.BankItemCache.GetBankItems(Character);
 
-            var fightSims = FightSimulator.SimulateBossFightOutcome(
+            var fightSims = FightSim.SimulateBossFightOutcome(
                 Character,
                 FightBossOrchestrator.GetBestCandidatesToFight(Character, gameState),
                 gameState,
@@ -1345,7 +1337,7 @@ public class PlayerAI
         // i.e. the raid is too high level
         if (
             nextUpcomingRaid is null
-            || !RaidService.RaidIsStartingInAFewMinutesOrActive(nextUpcomingRaid)
+            || !RaidTracker.RaidIsStartingInAFewMinutesOrActive(nextUpcomingRaid)
         )
         {
             return null;
@@ -1360,7 +1352,11 @@ public class PlayerAI
             monster.Code
         );
 
-        var job = await MonsterService.GetRaidBossJobIfPossible(Character, monster, gameState);
+        var job = await FightBossOrchestrator.GetRaidBossJobIfPossible(
+            Character,
+            monster,
+            gameState
+        );
 
         if (job is not null)
         {
@@ -1410,7 +1406,7 @@ public class PlayerAI
                 result.Monster.Code
             );
 
-            bool shouldBossGrind = await FightEfficiencyCalculator.IsBossGrindingWorthIt(
+            bool shouldBossGrind = await FightEfficiency.IsBossGrindingWorthIt(
                 Character,
                 gameState,
                 result

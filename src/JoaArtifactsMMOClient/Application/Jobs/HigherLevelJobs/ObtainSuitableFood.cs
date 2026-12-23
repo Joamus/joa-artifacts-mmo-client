@@ -3,6 +3,7 @@ using Application.Character;
 using Application.Errors;
 using Application.Records;
 using Application.Services;
+using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
 using OneOf.Types;
 
@@ -89,7 +90,7 @@ public class ObtainSuitableFood : CharacterJob
             // If item is null, then it has been deleted from the game or something
             if (
                 matchingItem.Subtype == "food"
-                && ItemService.CanUseItem(matchingItem, Character.Schema, gameState)
+                && Items.CanUseItem(matchingItem, Character.Schema, gameState)
                 /**
                 ** We don't want to take food, e.g. apples and just eat them.
                 ** We'd rather craft them into something better
@@ -103,7 +104,7 @@ public class ObtainSuitableFood : CharacterJob
             }
         }
 
-        CalculationService.SortItemsBasedOnEffect(foodCandidates, "heal", false);
+        Calculations.SortItemsBasedOnEffect(foodCandidates, "heal", false);
 
         foreach (var item in foodCandidates)
         {
@@ -125,7 +126,7 @@ public class ObtainSuitableFood : CharacterJob
 
         if (amountFound < Amount)
         {
-            var jobsToCookFromBank = ItemService
+            var jobsToCookFromBank = Items
                 .GetFoodToCookFromInventoryList(Character, gameState, bankItems)
                 .Where(food =>
                 {
@@ -214,10 +215,10 @@ public class ObtainSuitableFood : CharacterJob
     private ItemSchema GetMostSuitableFood()
     {
         var viableFood = gameState.Items.FindAll(item =>
-            item.Subtype == "food" && ItemService.CanUseItem(item, Character.Schema, gameState)
+            item.Subtype == "food" && Items.CanUseItem(item, Character.Schema, gameState)
         );
 
-        CalculationService.SortItemsBasedOnEffect(viableFood, "heal");
+        Calculations.SortItemsBasedOnEffect(viableFood, "heal");
 
         ItemSchema? gatherableFood = null;
 
@@ -274,7 +275,7 @@ public class ObtainSuitableFood : CharacterJob
                 if (cookedInto is not null)
                 {
                     var probablyCookedFishItem = cookedInto.FirstOrDefault(item =>
-                        ItemService.IsItemCookedFish(matchingItem, gameState)
+                        Items.IsItemCookedFish(matchingItem, gameState)
                     );
 
                     if (probablyCookedFishItem is not null)

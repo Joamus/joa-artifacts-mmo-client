@@ -1,3 +1,5 @@
+using JoaArtifactsMMOClient.Infrastructure;
+
 namespace Application.Errors;
 
 public class AppError : SystemException
