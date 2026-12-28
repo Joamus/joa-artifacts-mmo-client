@@ -131,13 +131,13 @@ public class GatherResourceItem : CharacterJob
             if (CanTriggerTraining)
             {
                 logger.LogInformation(
-                    $"{JobName}: [{Character.Schema.Name}] has too low gathering skill ({characterSkillLevel}/{matchingItem.Level}) in {matchingItem.Subtype} - training until they can craft the item"
+                    $"{JobName}: [{Character.Schema.Name}] has too low gathering skill ({characterSkillLevel}/{resource.Level}) in {matchingItem.Subtype} - training until they can craft the item"
                 );
                 // Skill skill = (Skill)SkillService.GetSkillFromName(matchingItem.Subtype)!;
 
                 await Character.QueueJobsBefore(
                     Id,
-                    [new TrainSkill(Character, gameState, resource.Skill, matchingItem.Level)]
+                    [new TrainSkill(Character, gameState, resource.Skill, resource.Level)]
                 );
                 Status = JobStatus.Suspend;
                 return new None();

@@ -326,7 +326,7 @@ public static class Items
     {
         var resources = gameState.Resources.FindAll(resource =>
         {
-            bool hasDrop = resource.Drops.Find(drop => drop.Code == code && drop.Rate > 0) != null;
+            bool hasDrop = resource.Drops.Exists(drop => drop.Code == code && drop.Rate > 0);
 
             if (!hasDrop)
             {
@@ -376,7 +376,13 @@ public static class Items
                     && resource.Level > resourceWithDropRate.Value.resource.Level
                     && skillLevel >= resource.Level;
 
-                return betterDropRate || sameDropRateButHigherLevel;
+                bool cannotGatherFromCurrentButCanFromThisOne =
+                    resourceWithDropRate.Value.resource.Level > skillLevel
+                    && resource.Level <= skillLevel;
+
+                return betterDropRate
+                    || sameDropRateButHigherLevel
+                    || cannotGatherFromCurrentButCanFromThisOne;
             });
 
             if (bestDrop is not null)
@@ -850,8 +856,7 @@ public static class Items
                 bool isOnlyUsedForFood =
                     gameState
                         .CraftingLookupDict.GetValueOrDefault(material.Code)
-                        ?.All(otherRecipe => otherRecipe.Subtype == "food")
-                    ?? true;
+                        ?.All(otherRecipe => otherRecipe.Subtype == "food") ?? true;
 
                 return isOnlyUsedForFood;
             });
@@ -1022,6 +1027,56 @@ public static class Items
         int skillLevel = character.GetSkillLevel(item.Craft.Skill);
 
         return skillLevel >= item.Craft.Level;
+    }
+
+    public static bool IsSellable(GameState gameState, string itemCode)
+    {
+        var matchingNpcItem = gameState.NpcItemsDict.GetValueOrNull(itemCode);
+
+        return matchingNpcItem is not null && matchingNpcItem.SellPrice is not null;
+    }
+
+    public static bool IsUsedAsCurrency(GameState gameState, ItemSchema item)
+    {
+        return item.Type == "currency"
+            || gameState
+                .NpcItemsDict.FirstOrDefault(npcItem => npcItem.Value.Currency == item.Code)
+                .Value
+                is not null;
+    }
+
+    public static List<string> AddAllItemMaterialsToList(
+        HashSet<string> itemsToLookup,
+        Dictionary<string, ItemSchema> allItemsDict
+    )
+    {
+        List<string> itemCodes = [];
+
+        foreach (var item in itemsToLookup)
+        {
+            InnerAddAllItemMaterialsToList(itemCodes, allItemsDict, allItemsDict[item]);
+        }
+
+        return itemCodes;
+    }
+
+    static void InnerAddAllItemMaterialsToList(
+        ICollection<string> itemCodes,
+        Dictionary<string, ItemSchema> itemsDict,
+        ItemSchema item
+    )
+    {
+        itemCodes.Add(item.Code);
+
+        if (item.Craft is not null)
+        {
+            foreach (var material in item.Craft.Items)
+            {
+                var matchingMaterial = itemsDict[material.Code];
+
+                InnerAddAllItemMaterialsToList(itemCodes, itemsDict, matchingMaterial);
+            }
+        }
     }
 }
 
