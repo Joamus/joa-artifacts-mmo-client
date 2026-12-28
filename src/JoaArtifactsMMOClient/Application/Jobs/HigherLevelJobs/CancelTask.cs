@@ -116,13 +116,13 @@ public class CancelTaskJob : CharacterJob
         ** In the worst case scenario, we might not have the coins, but let's fake not being able to do it.
         */
         return ItemCodesToCancelTaskFor.Contains(item.Code)
-            || gameState.Services.EventService.IsEntityFromEvent(item.Code)
+            || gameState.Services.EventTracker.IsEntityFromEvent(item.Code)
             || item.Craft is not null
                 && item.Craft.Items.Exists(itemComponent =>
                 {
                     var matchingItemComponent = gameState.ItemsDict[itemComponent.Code];
 
-                    return gameState.Services.EventService.IsEntityFromEvent(
+                    return gameState.Services.EventTracker.IsEntityFromEvent(
                         matchingItemComponent.Code
                     );
                 });

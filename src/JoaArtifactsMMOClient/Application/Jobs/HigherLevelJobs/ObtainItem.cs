@@ -295,7 +295,7 @@ public class ObtainItem : CharacterJob
         ** E.g. if we have the money to buy algae, it might be worth doing, instead of gathering it.
         */
 
-        var matchingNpcItem = gameState.NpcItemsDict.GetValueOrNull(matchingItem.Code);
+        var matchingNpcItems = gameState.NpcItemsDict.GetValueOrNull(matchingItem.Code) ?? [];
 
         var resourceResult = await ObtainResourceRelatedJob(
             gameState,
@@ -357,13 +357,17 @@ public class ObtainItem : CharacterJob
             );
         }
 
+        var tasksCoinsNpcItem = matchingNpcItems.FirstOrDefault(npcItem =>
+            npcItem.Currency == Items.TasksCoin
+        );
+
         var taskCoinsResult =
-            matchingNpcItem is not null || matchingItem.Code == Items.TasksCoin
+            tasksCoinsNpcItem is not null || matchingItem.Code == Items.TasksCoin
                 ? await ObtainTaskCoinsRelatedJob(
                     character,
                     gameState,
                     matchingItem,
-                    matchingNpcItem,
+                    tasksCoinsNpcItem,
                     itemsInInventory,
                     itemsInBankClone,
                     code,
@@ -390,38 +394,41 @@ public class ObtainItem : CharacterJob
             );
         }
 
-        var npcItemsResult = matchingNpcItem is not null
-            ? await ObtainNpcItemRelatedJob(
-                character,
-                gameState,
-                matchingItem,
-                matchingNpcItem,
-                itemsInBankClone,
-                code,
-                requiredAmount,
-                ignoreContentCodes
-            )
-            : null;
-
-        // Fall through, allow to check alternatives
-        if (npcItemsResult is not null && npcItemsResult.Value.IsT1)
+        foreach (var matchingNpcItem in matchingNpcItems)
         {
-            return npcItemsResult.Value.Match<OneOf<AppError, None>>(
-                error =>
-                {
-                    // noop
-                    return new None();
-                },
-                npcItemJobs =>
-                {
-                    foreach (var job in npcItemJobs)
-                    {
-                        jobs.Add(job);
-                    }
+            var npcItemsResult = matchingNpcItem is not null
+                ? await ObtainNpcItemRelatedJob(
+                    character,
+                    gameState,
+                    matchingItem,
+                    matchingNpcItem,
+                    itemsInBankClone,
+                    code,
+                    requiredAmount,
+                    ignoreContentCodes
+                )
+                : null;
 
-                    return new None();
-                }
-            );
+            // Fall through, allow to check alternatives
+            if (npcItemsResult is not null && npcItemsResult.Value.IsT1)
+            {
+                return npcItemsResult.Value.Match<OneOf<AppError, None>>(
+                    error =>
+                    {
+                        // noop
+                        return new None();
+                    },
+                    npcItemJobs =>
+                    {
+                        foreach (var job in npcItemJobs)
+                        {
+                            jobs.Add(job);
+                        }
+
+                        return new None();
+                    }
+                );
+            }
         }
 
         var monsterDropsResult = await ObtainMonsterDropsRelatedJob(
@@ -571,13 +578,13 @@ public class ObtainItem : CharacterJob
                 continue;
             }
 
-            var monsterIsFromEvent = gameState.Services.EventService.IsEntityFromEvent(
+            var monsterIsFromEvent = gameState.Services.EventTracker.IsEntityFromEvent(
                 monster.Code
             );
 
             if (
                 monsterIsFromEvent
-                && gameState.Services.EventService.WhereIsEntityActive(monster.Code) is null
+                && gameState.Services.EventTracker.WhereIsEntityActive(monster.Code) is null
             )
             {
                 continue;
@@ -593,7 +600,7 @@ public class ObtainItem : CharacterJob
                 .SimResult;
 
             var jobsNeededForNavigationResult =
-                await character.PlayerActionService.NavigationService.GetJobsNeededForNavigation(
+                await character.PlayerActionService.Navigator.GetJobsNeededForNavigation(
                     monster.Code
                 );
 
@@ -660,9 +667,7 @@ public class ObtainItem : CharacterJob
 
             if (
                 isRelevantResource
-                && await character.PlayerActionService.NavigationService.CanNavigateTo(
-                    resource.Code
-                )
+                && await character.PlayerActionService.Navigator.CanNavigateTo(resource.Code)
             )
             {
                 resources.Add(resource);
@@ -677,75 +682,88 @@ public class ObtainItem : CharacterJob
         List<CharacterJob> jobs = [];
 
         /** A bit ugly, but allows us to buy some/all of a required source if we can */
-        var matchingNpcItem = gameState.NpcItemsDict.GetValueOrNull(code);
+        var matchingNpcItems = gameState.NpcItemsDict.GetValueOrNull(code) ?? [];
         var matchingItem = gameState.ItemsDict[code];
 
         int allowedBudget = await character.GetAllowedBudget();
 
-        if (
-            matchingNpcItem is not null
-            && matchingNpcItem.BuyPrice is not null
-            && matchingNpcItem.Currency == "gold"
-            && EventTracker.IsNpcActive(gameState, matchingNpcItem.Npc)
-            && IsItemWorthBuying(matchingItem, matchingNpcItem.Currency, allowedBudget)
-        )
+        foreach (var matchingNpcItem in matchingNpcItems)
         {
-            int buyPrice = matchingNpcItem.BuyPrice.Value;
-
-            int priceForAllRequiredItems = buyPrice * requiredAmount;
-
-            if (priceForAllRequiredItems >= allowedBudget)
+            if (
+                matchingNpcItem is not null
+                && matchingNpcItem.BuyPrice is not null
+                && matchingNpcItem.Currency == "gold"
+                && EventTracker.IsNpcActive(gameState, matchingNpcItem.Npc)
+                && IsItemWorthBuying(matchingItem, matchingNpcItem.Currency, allowedBudget)
+            )
             {
-                int allowedAmountToWithdraw = await character.GetAllowedWithdrawAmount();
+                int buyPrice = matchingNpcItem.BuyPrice.Value;
 
-                int totalAllowedAmount = allowedBudget + allowedAmountToWithdraw;
+                int priceForAllRequiredItems = buyPrice * requiredAmount;
 
-                int amountOfGoldToWithdraw =
-                    totalAllowedAmount > priceForAllRequiredItems
-                        ? totalAllowedAmount - priceForAllRequiredItems
-                        : allowedAmountToWithdraw;
+                if (priceForAllRequiredItems >= allowedBudget)
+                {
+                    int allowedAmountToWithdraw = await character.GetAllowedWithdrawAmount();
 
-                jobs.Add(
-                    new WithdrawGold(
-                        character,
-                        gameState,
-                        Math.Min(allowedAmountToWithdraw, amountOfGoldToWithdraw)
-                    )
-                );
+                    int totalAllowedAmount = allowedBudget + allowedAmountToWithdraw;
 
-                int amountThatCanBeBought = Math.Min(
-                    requiredAmount,
-                    (amountOfGoldToWithdraw + allowedBudget) / buyPrice
-                );
+                    int amountOfGoldToWithdraw =
+                        totalAllowedAmount > priceForAllRequiredItems
+                            ? totalAllowedAmount - priceForAllRequiredItems
+                            : allowedAmountToWithdraw;
 
-                if (amountThatCanBeBought > 0)
+                    jobs.Add(
+                        new WithdrawGold(
+                            character,
+                            gameState,
+                            Math.Min(allowedAmountToWithdraw, amountOfGoldToWithdraw)
+                        )
+                    );
+
+                    int amountThatCanBeBought = Math.Min(
+                        requiredAmount,
+                        (amountOfGoldToWithdraw + allowedBudget) / buyPrice
+                    );
+
+                    if (amountThatCanBeBought > 0)
+                    {
+                        jobs.Add(
+                            new BuyItemNpc(
+                                character,
+                                gameState,
+                                code,
+                                amountThatCanBeBought,
+                                matchingNpcItem.Npc,
+                                false,
+                                true,
+                                true
+                            )
+                        );
+                        requiredAmount -= amountThatCanBeBought;
+                    }
+                }
+                else if (requiredAmount > 0)
                 {
                     jobs.Add(
                         new BuyItemNpc(
                             character,
                             gameState,
                             code,
-                            amountThatCanBeBought,
+                            requiredAmount,
+                            matchingNpcItem.Npc,
                             false,
                             true,
                             true
                         )
                     );
-                    requiredAmount -= amountThatCanBeBought;
+
+                    requiredAmount = 0;
                 }
-            }
-            else if (requiredAmount > 0)
-            {
-                jobs.Add(
-                    new BuyItemNpc(character, gameState, code, requiredAmount, false, true, true)
-                );
 
-                requiredAmount = 0;
-            }
-
-            if (requiredAmount <= 0)
-            {
-                return jobs;
+                if (requiredAmount <= 0)
+                {
+                    return jobs;
+                }
             }
         }
 
@@ -890,7 +908,7 @@ public class ObtainItem : CharacterJob
         int requiredAmount
     )
     {
-        if (!gameState.Services.AchievementService.HasDoneItemTask)
+        if (!gameState.Services.AchievementTracker.HasDoneItemTask)
         {
             return new AppError(
                 $"Cannot obtain task items - tasks_farmer achievement is not completed"
@@ -957,7 +975,18 @@ public class ObtainItem : CharacterJob
 
         if (taskCoinsNeeded == 0 && requiredAmount > 0)
         {
-            jobs.Add(new BuyItemNpc(character, gameState, code, requiredAmount, true, true, true));
+            jobs.Add(
+                new BuyItemNpc(
+                    character,
+                    gameState,
+                    code,
+                    requiredAmount,
+                    matchingNpcItem.Npc,
+                    true,
+                    true,
+                    true
+                )
+            );
             return jobs;
         }
 
@@ -1134,7 +1163,7 @@ public class ObtainItem : CharacterJob
         }
 
         if (
-            gameState.Services.EventService.IsEntityFromEvent(matchingNpcItem.Npc)
+            gameState.Services.EventTracker.IsEntityFromEvent(matchingNpcItem.Npc)
             && !EventTracker.IsNpcActive(gameState, matchingNpcItem.Npc)
         )
         {
@@ -1276,6 +1305,7 @@ public class ObtainItem : CharacterJob
                     gameState,
                     matchingItem.Code,
                     requiredAmount,
+                    matchingNpcItem.Npc,
                     true,
                     true,
                     true

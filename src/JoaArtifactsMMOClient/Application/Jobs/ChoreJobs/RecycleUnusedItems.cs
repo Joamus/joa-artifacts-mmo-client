@@ -16,7 +16,7 @@ namespace Application.Jobs;
 
 public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
 {
-    public const int RECYCLE_LEVEL_DIFF = 16;
+    public const int RECYCLE_LEVEL_DIFF = 0;
 
     public RecycleUnusedItems(PlayerCharacter character, GameState gameState)
         : base(character, gameState) { }
@@ -310,10 +310,10 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
     {
         HashSet<string> relevantItems = [];
 
-        List<string> nonCombatEffects = [Effect.Wisdom, Effect.Prospecting];
-
         foreach (var character in gameState.Characters)
         {
+            HashSet<string> result = [];
+
             var relevantItemsFromSim = FightSim.GetItemsRelevantMonsters(
                 character,
                 gameState,
@@ -321,16 +321,12 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
                 true
             );
 
-            foreach (var itemCode in relevantItemsFromSim)
-            {
-                AddAllItemMaterialsToList(
-                    relevantItems,
-                    gameState.ItemsDict,
-                    gameState.ItemsDict[itemCode]
-                );
-            }
+            var relevantSubItems = Items.AddAllItemMaterialsToList(
+                relevantItemsFromSim,
+                gameState.ItemsDict
+            );
 
-            foreach (var effect in nonCombatEffects)
+            var relevantNonCombatItems = Effects.nonCombatEffects.SelectMany(effect =>
             {
                 var nonCombatItems = GetBestInSlotNonCombatEquipment(
                     character,
@@ -339,17 +335,29 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
                     effect
                 );
 
-                foreach (var itemCode in nonCombatItems)
-                {
-                    relevantItems.Add(itemCode);
-                }
+                return nonCombatItems;
+            });
+
+            foreach (var item in relevantItemsFromSim)
+            {
+                relevantItems.Add(item);
+            }
+
+            foreach (var item in relevantSubItems)
+            {
+                relevantItems.Add(item);
+            }
+
+            foreach (var item in relevantNonCombatItems)
+            {
+                relevantItems.Add(item);
             }
         }
 
         return relevantItems;
     }
 
-    static HashSet<string> GetBestInSlotNonCombatEquipment(
+    public static HashSet<string> GetBestInSlotNonCombatEquipment(
         PlayerCharacter character,
         GameState gameState,
         List<ItemSchema> items,
@@ -365,10 +373,11 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
                 continue;
             }
 
-            int? itemEffectValue =
-                item.Effects.FirstOrDefault(effect => effect.Code == effectName)?.Value ?? 0;
+            SimpleEffectSchema? itemEffectValue = item.Effects.FirstOrDefault(effect =>
+                effect.Code == effectName
+            );
 
-            if (itemEffectValue == 0)
+            if (itemEffectValue is null)
             {
                 continue;
             }
@@ -380,8 +389,10 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
                 var currentItem = slotToItemsDict[item.Type];
 
                 if (
-                    itemEffectValue
-                    > currentItem.Effects.First(effect => effect.Code == effectName).Value
+                    Effects.IsFirstEffectBetter(
+                        itemEffectValue,
+                        currentItem.Effects.First(effect => effect.Code == effectName)
+                    )
                 )
                 {
                     slotToItemsDict[item.Type] = item;
@@ -397,24 +408,5 @@ public class RecycleUnusedItems : CharacterJob, ICharacterChoreJob
         List<DropSchema> items = await GetItemsToRecycleFromBank();
 
         return items.Count > 0;
-    }
-
-    static void AddAllItemMaterialsToList(
-        ICollection<string> itemCodes,
-        Dictionary<string, ItemSchema> itemsDict,
-        ItemSchema item
-    )
-    {
-        itemCodes.Add(item.Code);
-
-        if (item.Craft is not null)
-        {
-            foreach (var material in item.Craft.Items)
-            {
-                var matchingMaterial = itemsDict[material.Code];
-
-                AddAllItemMaterialsToList(itemCodes, itemsDict, matchingMaterial);
-            }
-        }
     }
 }

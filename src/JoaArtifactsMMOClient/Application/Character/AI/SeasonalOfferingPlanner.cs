@@ -199,6 +199,7 @@ public class SeasonalOfferingPlanner
                 {
                     return false;
                 }
+
                 return true;
             })
             .OrderByDescending(offering => offering.LevelMin);
@@ -209,7 +210,7 @@ public class SeasonalOfferingPlanner
         {
             int level = GetCharacterLevelForOffering(character, offering);
 
-            if (await CanDoOffering(character, offering))
+            if (level < PlayerCharacter.MAX_LEVEL && await CanDoOffering(character, offering))
             {
                 offeringsToAccept.Add(offering);
             }
@@ -218,7 +219,7 @@ public class SeasonalOfferingPlanner
         return offeringsToAccept;
     }
 
-    HashSet<SeasonalOfferingCategory> GetAllowedCategories(
+    static HashSet<SeasonalOfferingCategory> GetAllowedCategories(
         IEnumerable<SeasonalOfferingCategory> allCategories,
         PlayerCharacter character
     )
@@ -245,7 +246,10 @@ public class SeasonalOfferingPlanner
         return allowedCategories;
     }
 
-    bool CategoryIsInSkillOrAllowed(PlayerCharacter character, SeasonalOfferingCategory category)
+    static bool CategoryIsInSkillOrAllowed(
+        PlayerCharacter character,
+        SeasonalOfferingCategory category
+    )
     {
         if (category == SeasonalOfferingCategory.Combat)
         {

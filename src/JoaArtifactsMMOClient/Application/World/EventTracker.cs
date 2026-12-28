@@ -242,9 +242,9 @@ public class EventTracker
 
     public static bool IsNpcActive(GameState gameState, string code)
     {
-        var npcIsFromEvent = gameState.Services.EventService.IsEntityFromEvent(code);
+        var npcIsFromEvent = gameState.Services.EventTracker.IsEntityFromEvent(code);
 
-        if (npcIsFromEvent && gameState.Services.EventService.WhereIsEntityActive(code) is null)
+        if (npcIsFromEvent && gameState.Services.EventTracker.WhereIsEntityActive(code) is null)
         {
             return false;
         }

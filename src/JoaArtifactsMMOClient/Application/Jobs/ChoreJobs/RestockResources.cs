@@ -4,6 +4,7 @@ using Application.Character;
 using Application.Dtos;
 using Application.Errors;
 using Application.Jobs.Chores;
+using Application.Services;
 using Applicaton.Jobs.Chores;
 using JoaArtifactsMMOClient.Application.Game;
 using OneOf;
@@ -46,7 +47,7 @@ public class RestockResources : CharacterJob, ICharacterChoreJob
     {
         var levelRange = gameState.GetCharacterLevelRange();
 
-        var relevantResources = GetResourcesToConsider(gameState, levelRange);
+        var relevantResources = await GetResourcesToConsider(Character, gameState, levelRange);
 
         var bankItems = await gameState.Services.BankItemCache.GetBankItems(Character);
 
@@ -66,14 +67,27 @@ public class RestockResources : CharacterJob, ICharacterChoreJob
         return jobs.FirstOrDefault();
     }
 
-    public static List<ResourceSchema> GetResourcesToConsider(
+    public static async Task<List<ResourceSchema>> GetResourcesToConsider(
+        PlayerCharacter character,
         GameState gameState,
         LevelRange levelRange
     )
     {
         // The cheeky one is just to look at the level of the resource
 
-        return [.. gameState.Resources.Where(x => x.Level <= levelRange.Highest)];
+        var viableResources = gameState.Resources.Where(x => x.Level <= levelRange.Highest);
+
+        List<ResourceSchema> reachableResources = [];
+
+        foreach (var resource in viableResources)
+        {
+            if (await character.PlayerActionService.Navigator.CanNavigateTo(resource.Code))
+            {
+                reachableResources.Add(resource);
+            }
+        }
+
+        return reachableResources;
     }
 
     public List<DropSchema> GetNextItemToRestock(
@@ -114,7 +128,7 @@ public class RestockResources : CharacterJob, ICharacterChoreJob
                     var drops = gameState
                         .DropItemsDict[code]
                         .Where(drop =>
-                            !gameState.Services.EventService.IsEntityFromEvent(drop.Resource.Code)
+                            !gameState.Services.EventTracker.IsEntityFromEvent(drop.Resource.Code)
                         )
                         .ToList();
 
@@ -132,7 +146,7 @@ public class RestockResources : CharacterJob, ICharacterChoreJob
                     if (
                         !ShouldRestock(matchingItem, bestDrop.Drop, amountInBank, levelRange)
                         || IsTooRareToRestock(bestDrop.Drop)
-                        || gameState.Services.EventService.IsEntityFromEvent(bestDrop.Resource.Code)
+                        || gameState.Services.EventTracker.IsEntityFromEvent(bestDrop.Resource.Code)
                     )
                     {
                         return new DropSchema { Code = code, Quantity = 0 };

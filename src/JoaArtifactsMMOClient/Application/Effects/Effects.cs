@@ -18,6 +18,27 @@ public static class Effects
         Effect.BoostResFire,
         Effect.BoostResWater,
     ];
+    public static readonly List<string> nonCombatEffects =
+    [
+        Effect.Wisdom,
+        Effect.Prospecting,
+        Effect.WeaponcraftingCrafting,
+        Effect.GearcraftingCrafting,
+        Effect.JewelrycraftingCrafting,
+        Effect.CookingCrafting,
+        Effect.WoodcuttingCrafting,
+        Effect.MiningCrafting,
+        Effect.AlchemyCrafting,
+        Effect.FishingCrafting,
+        Effect.WeaponcraftingGathering,
+        Effect.GearcraftingGathering,
+        Effect.JewelrycraftingGathering,
+        Effect.CookingGathering,
+        Effect.WoodcuttingGathering,
+        Effect.MiningGathering,
+        Effect.AlchemyGathering,
+        Effect.FishingGathering,
+    ];
 
     public static void ApplyEffect(FightEntity entity, SimpleEffectSchema effect)
     {
@@ -243,4 +264,22 @@ public static class Effect
     public const string ProtectiveBubble = "protective_bubble";
     public const string Greed = "greed";
     public const string EnchantedMirror = "enchanted_mirror";
+
+    //
+    public const string WeaponcraftingCrafting = "weaponcrafting_crafting";
+    public const string GearcraftingCrafting = "gearcrafting_crafting";
+    public const string JewelrycraftingCrafting = "jewelrycrafting_crafting";
+    public const string CookingCrafting = "cooking_crafting";
+    public const string WoodcuttingCrafting = "woodcutting_crafting";
+    public const string MiningCrafting = "mining_crafting";
+    public const string AlchemyCrafting = "alchemy_crafting";
+    public const string FishingCrafting = "fishing_crafting";
+    public const string WeaponcraftingGathering = "weaponcrafting_gathering";
+    public const string GearcraftingGathering = "gearcrafting_gathering";
+    public const string JewelrycraftingGathering = "jewelrycrafting_gathering";
+    public const string CookingGathering = "cooking_gathering";
+    public const string WoodcuttingGathering = "woodcutting_gathering";
+    public const string MiningGathering = "mining_gathering";
+    public const string AlchemyGathering = "alchemy_gathering";
+    public const string FishingGathering = "fishing_gathering";
 }

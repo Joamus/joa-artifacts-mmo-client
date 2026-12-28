@@ -1,10 +1,13 @@
 using Application.ArtifactsApi.Schemas;
 using Application.ArtifactsApi.Schemas.Requests;
+using Application.ArtifactsApi.Schemas.Responses;
 using Application.Character;
 using Application.Errors;
+using Application.Records;
 using Application.Services;
 using Applicaton.Jobs.Chores;
 using JoaArtifactsMMOClient.Application.Game;
+using JoaArtifactsMMOClient.Infrastructure;
 using OneOf;
 using OneOf.Types;
 
@@ -41,65 +44,86 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
 
         foreach (var item in items)
         {
-            var matchingItem = gameState.NpcItemsDict.GetValueOrNull(item.Code)!;
+            var matchingItem = (
+                gameState.NpcItemsDict.GetValueOrNull(item.Code) ?? []
+            ).FirstOrDefault(npcItem => npcItem.SellPrice is not null);
 
-            string npc = matchingItem.Npc;
-
-            if (npcToItemsDict.GetValueOrDefault(npc) is null)
+            if (matchingItem is not null)
             {
-                npcToItemsDict.Add(npc, []);
-            }
+                string npc = matchingItem.Npc;
 
-            npcToItemsDict.GetValueOrDefault(npc)!.Add(item);
+                if (npcToItemsDict.GetValueOrDefault(npc) is null)
+                {
+                    npcToItemsDict.Add(npc, []);
+                }
+
+                npcToItemsDict.GetValueOrDefault(npc)!.Add(item);
+            }
         }
 
         foreach (var npc in npcToItemsDict)
         {
-            foreach (var item in npc.Value)
-            {
-                var bankResponse = await gameState.Services.BankItemCache.GetBankItems(
-                    Character,
-                    true
-                );
+            await PerformActionAfterWithdraw(
+                Character,
+                gameState,
+                npc.Value,
+                async (item) => await SellItemToNpc(npc.Key, item)
+            );
 
-                int amountInBank =
-                    bankResponse.FirstOrDefault(bankItem => bankItem.Code == item.Code)?.Quantity
-                    ?? 0;
+            // foreach (var item in npc.Value)
+            // {
+            //     bool isDone = false;
 
-                int amountToWithdraw = Math.Min(
-                    Character.GetAvailableInventorySpace(),
-                    amountInBank
-                );
+            //     while (!isDone)
+            //     {
+            //         var bankResponse = await gameState.Services.BankItemCache.GetBankItems(
+            //             Character,
+            //             true
+            //         );
 
-                int amountInInventory = Character.GetItemFromInventory(item.Code)?.Quantity ?? 0;
+            //         int amountInBank =
+            //             bankResponse
+            //                 .FirstOrDefault(bankItem => bankItem.Code == item.Code)
+            //                 ?.Quantity ?? 0;
 
-                if (amountToWithdraw > 0)
-                {
-                    await Character.NavigateTo(ContentCode.Bank);
+            //         int amountToWithdraw = Math.Min(
+            //             Character.GetAvailableInventorySpace(),
+            //             amountInBank
+            //         );
 
-                    await Character.WithdrawBankItem(
-                        new List<WithdrawOrDepositItemRequest>
-                        {
-                            new WithdrawOrDepositItemRequest
-                            {
-                                Code = item.Code,
-                                Quantity = amountToWithdraw,
-                            },
-                        }
-                    );
+            //         int amountInInventory =
+            //             Character.GetItemFromInventory(item.Code)?.Quantity ?? 0;
 
-                    item.Quantity -= amountToWithdraw;
-                    amountInInventory += amountToWithdraw;
-                }
+            //         if (amountToWithdraw > 0)
+            //         {
+            //             await Character.NavigateTo(ContentCode.Bank);
 
-                if (
-                    Character.GetAvailableInventorySpace() == 0 && amountInInventory > 0
-                    || amountInInventory > 0 && amountInBank == 0
-                )
-                {
-                    await SellItemToNpc(npc.Key, item);
-                }
-            }
+            //             await Character.WithdrawBankItem(
+            //                 [
+            //                     new WithdrawOrDepositItemRequest
+            //                     {
+            //                         Code = item.Code,
+            //                         Quantity = amountToWithdraw,
+            //                     },
+            //                 ]
+            //             );
+
+            //             item.Quantity -= amountToWithdraw;
+            //             amountInInventory += amountToWithdraw;
+            //         }
+
+            //         if (amountInInventory + amountToWithdraw == 0)
+            //         {
+            //             isDone = true;
+            //             break;
+            //         }
+
+            //         if (amountInInventory > 0)
+            //         {
+            //             await SellItemToNpc(npc.Key, item);
+            //         }
+            //     }
+            // }
         }
 
         return new None();
@@ -116,35 +140,11 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
         await Character.NpcSellItem(item.Code, item.Quantity);
     }
 
-    public Dictionary<string, NpcSchema> GetActiveNpcs()
-    {
-        Dictionary<string, NpcSchema> npcs = [];
-
-        foreach (var npc in gameState.Npcs)
-        {
-            var npcEvent = gameState.Services.EventService.EventEntitiesDict.GetValueOrNull(
-                npc.Code
-            );
-
-            if (
-                npcEvent is not null
-                && gameState.Services.EventService.WhereIsEntityActive(npcEvent.Code) is null
-            )
-            {
-                continue;
-            }
-
-            npcs.Add(npc.Code, npc);
-        }
-
-        return npcs;
-    }
-
     public async Task<List<DropSchema>> GetItemsToSell()
     {
         List<DropSchema> itemsToSell = [];
 
-        var activeNpcs = GetActiveNpcs();
+        var activeNpcs = gameState.GetActiveNpcs();
 
         var bankItems = await gameState.Services.BankItemCache.GetBankItems(Character);
 
@@ -167,12 +167,12 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
         {
             // For now, we just want to sell "trash" items like golden_shrimp, holey_boot etc., so only items that have no value apart
             // Incorporate evaluating whether a "fight item" is still relevant (look at RecycleUnusedItems), else we can sell them, e.g forest_ring.
-            var matchingNpcItem = gameState.NpcItemsDict.GetValueOrNull(item.Code);
+            var matchingNpcItems = gameState.NpcItemsDict.GetValueOrNull(item.Code);
 
             if (
-                matchingNpcItem is null
-                || !activeNpcs.ContainsKey(matchingNpcItem.Npc)
-                || matchingNpcItem.SellPrice is null
+                matchingNpcItems is null
+                || !Items.IsSellable(gameState, item.Code)
+                || !matchingNpcItems.Exists(npcItem => activeNpcs.ContainsKey(npcItem.Npc))
             )
             {
                 continue;
@@ -201,8 +201,8 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
 
             bool isEquipmentThatShouldBeSold =
                 matchingItem.Craft is not null
+                && isEquipment
                 && matchingItem.Type != "utility"
-                && SellableEquipmentItemTypes.Contains(matchingItem.Type)
                 && !relevantEquipmentFromBank.Contains(item.Code);
 
             // E.g. we have 50 wolf ears, but they are still an item we want to keep - we can sell everything off apart from 5
@@ -227,6 +227,27 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
         return itemsToSell;
     }
 
+    public static async Task<List<ItemInInventory>> GetUnusableItems(
+        HashSet<string> relevantEquipmentCodes,
+        Dictionary<string, ItemSchema> itemsLookup,
+        Dictionary<string, NpcItemSchema> npcItemsLookup
+    )
+    {
+        return [];
+    }
+
+    public static bool IsUsedForTask(
+        ItemSchema item,
+        Dictionary<string, ItemSchema> itemsLookup,
+        Dictionary<string, List<ItemSchema>> craftingLookupDict,
+        List<TasksFullSchema> allTasks
+    )
+    {
+        var itemTasks = allTasks.Where(task => task.Type == Dtos.TaskType.items);
+
+        return true;
+    }
+
     public static bool IsItemLowEnoughLevelToSell(int lowestCharacterLevel, ItemSchema item)
     {
         return lowestCharacterLevel
@@ -241,12 +262,15 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
         {
             return true;
         }
+
         if (item.Craft is not null)
         {
             return false;
         }
 
-        bool canBeSold = gameState.NpcItemsDict.GetValueOrNull(item.Code)?.SellPrice > 0;
+        bool canBeSold = (gameState.NpcItemsDict.GetValueOrNull(item.Code) ?? []).Exists(npcItem =>
+            npcItem.SellPrice > 0
+        );
 
         if (!canBeSold)
         {
@@ -258,12 +282,7 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
             return false;
         }
 
-        var isUsedAsCurrency =
-            item.Type == "currency"
-            || gameState
-                .NpcItemsDict.FirstOrDefault(npcItem => npcItem.Value.Currency == item.Code)
-                .Value
-                is not null;
+        var isUsedAsCurrency = Items.IsUsedAsCurrency(gameState, item);
 
         return !isUsedAsCurrency;
     }
@@ -273,5 +292,70 @@ public class SellUnusedItems : CharacterJob, ICharacterChoreJob
         List<DropSchema> items = await GetItemsToSell();
 
         return items.Count > 0;
+    }
+
+    /*
+    * Function for withdrawing x amount of an item, and doing something with all of them, until they are all gone.
+    * Can be used for recycling, selling, or deleting an item
+    */
+    public static async Task PerformActionAfterWithdraw(
+        PlayerCharacter character,
+        GameState gameState,
+        List<DropSchema> items,
+        Func<DropSchema, Task> handler
+    )
+    {
+        foreach (var item in items)
+        {
+            var isDone = false;
+
+            while (!isDone)
+            {
+                var bankResponse = await gameState.Services.BankItemCache.GetBankItems(
+                    character,
+                    true
+                );
+
+                int amountInBank =
+                    bankResponse.FirstOrDefault(bankItem => bankItem.Code == item.Code)?.Quantity
+                    ?? 0;
+
+                int amountToWithdraw = Math.Min(
+                    character.GetAvailableInventorySpace(),
+                    amountInBank
+                );
+
+                int amountInInventory = character.GetItemFromInventory(item.Code)?.Quantity ?? 0;
+
+                if (amountToWithdraw > 0)
+                {
+                    await character.NavigateTo(ContentCode.Bank);
+
+                    await character.WithdrawBankItem(
+                        [
+                            new WithdrawOrDepositItemRequest
+                            {
+                                Code = item.Code,
+                                Quantity = amountToWithdraw,
+                            },
+                        ]
+                    );
+
+                    item.Quantity -= amountToWithdraw;
+                    amountInInventory += amountToWithdraw;
+                }
+
+                if (amountInInventory + amountToWithdraw == 0)
+                {
+                    isDone = true;
+                    break;
+                }
+
+                if (amountInInventory > 0)
+                {
+                    await handler(item with { Quantity = amountInInventory });
+                }
+            }
+        }
     }
 }

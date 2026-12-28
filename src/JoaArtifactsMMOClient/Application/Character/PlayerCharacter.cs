@@ -41,7 +41,7 @@ public class PlayerCharacter
     public static readonly int MAX_INVENTORY_SLOTS = 20;
 
     [JsonIgnore]
-    public static readonly int PREFERED_FOOD_LEVEL_DIFFERENCE = 5;
+    public static readonly int PREFERED_FOOD_LEVEL_DIFFERENCE = 10;
 
     // If on cooldown, but not expected, just wait 5 seconds
     public CharacterSchema Schema { get; set; }
@@ -1048,13 +1048,13 @@ public class PlayerCharacter
             // ActionLock.Release();
         }
 
-        if ((int)response.StatusCode == (int)ResponseCode.InventoryFull)
-        {
-            // We still want to throw below, so we reset the job queue
-            // This isn't pretty, but might help catch some issues
-            await PlayerActionService.DepositAllItems();
-            return await WithdrawBankItem(withdrawItems);
-        }
+        // if ((int)response.StatusCode == (int)ResponseCode.InventoryFull)
+        // {
+        //     // We still want to throw below, so we reset the job queue
+        //     // This isn't pretty, but might help catch some issues
+        //     await PlayerActionService.DepositAllItems();
+        //     return await WithdrawBankItem(withdrawItems);
+        // }
 
         if (result is null)
         {
@@ -1659,7 +1659,7 @@ public class PlayerCharacter
 
     public async Task<OneOf<AppError, NavigateToResult>> NavigateTo(string code)
     {
-        return await PlayerActionService.NavigationService.NavigateTo(code);
+        return await PlayerActionService.Navigator.NavigateTo(code);
     }
 
     public InventorySlot? GetItemFromInventory(string code)

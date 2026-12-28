@@ -25,6 +25,7 @@ public record ItemSchema
     public CraftDto? Craft { get; set; }
 
     public bool Tradeable { get; set; }
+    public bool Recyclable { get; set; }
 }
 
 public enum ItemType

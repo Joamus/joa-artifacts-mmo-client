@@ -103,4 +103,7 @@ public class AchievementTracker
 
         return foundAchievement is not null && IsAchievementCompleted(foundAchievement);
     }
+
+    public static bool IsObjectiveDone(AccountAchievementObjectiveSchema objective) =>
+        objective.Progress >= objective.Total;
 }

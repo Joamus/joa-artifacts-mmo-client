@@ -112,7 +112,7 @@ public class Navigator
         currentMap ??= gameState.MapsDict[character.Schema.MapId];
 
         var possibleRaidCode = gameState
-            .Services.RaidService.RaidsMonsterDict.GetValueOrNull(contentCode)
+            .Services.RaidTracker.RaidsMonsterDict.GetValueOrNull(contentCode)
             ?.Code;
 
         if (possibleRaidCode is not null)
@@ -141,7 +141,7 @@ public class Navigator
 
         if (!maps.Any())
         {
-            var map = gameState.Services.EventService.WhereIsEntityActive(contentCode);
+            var map = gameState.Services.EventTracker.WhereIsEntityActive(contentCode);
 
             if (map is null)
             {
@@ -225,7 +225,7 @@ public class Navigator
             {
                 if (
                     condition.Operator == ItemConditionOperator.AchievementUnlocked
-                    && !gameState.Services.AchievementService.AccountAchievements.Exists(
+                    && !gameState.Services.AchievementTracker.AccountAchievements.Exists(
                         achievement =>
                             achievement.Code == condition.Code
                             && AchievementTracker.IsAchievementCompleted(achievement)

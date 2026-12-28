@@ -496,7 +496,7 @@ public class FightBossOrchestrator
         {
             // Wait for x time until the boss is ready
             var raid =
-                GameState.Services.RaidService.RaidsMonsterDict.GetValueOrNull(Monster.Code)
+                GameState.Services.RaidTracker.RaidsMonsterDict.GetValueOrNull(Monster.Code)
                 ?? throw new AppError(
                     $"{JobName}: StartBossFight: Error - trying to fight RaidBoss, but cannot find boss - throwing error (fighting {Monster.Code})"
                 );
@@ -720,7 +720,7 @@ public class FightBossOrchestrator
             : await gameState.Services.BankItemCache.GetBankItems(character);
         var bankDetails = await gameState.Services.BankItemCache.GetBankDetails();
 
-        if (gameState.Services.EventService.IsEntityFromEventThatIsUnavailable(monster.Code))
+        if (gameState.Services.EventTracker.IsEntityFromEventThatIsUnavailable(monster.Code))
         {
             return new AppError(
                 $"Cannot not fight boss {monster.Code}, since it is an event boss that is not available"
@@ -771,7 +771,7 @@ public class FightBossOrchestrator
         foreach (var character in allCharacters)
         {
             var jobsNeededForNavigationResult =
-                await character.PlayerActionService.NavigationService.GetJobsNeededForNavigation(
+                await character.PlayerActionService.Navigator.GetJobsNeededForNavigation(
                     monster.Code
                 );
 
@@ -849,7 +849,7 @@ public class FightBossOrchestrator
         if (goingBackToBank)
         {
             var steps = character
-                .PlayerActionService.NavigationService.GetAllStepsToDestination(ContentCode.Bank)
+                .PlayerActionService.Navigator.GetAllStepsToDestination(ContentCode.Bank)
                 .AsT1.First()
                 .Steps;
 
@@ -860,7 +860,7 @@ public class FightBossOrchestrator
         }
 
         var jobsNeededForNavigationResult =
-            await character.PlayerActionService.NavigationService.GetJobsNeededForNavigation(
+            await character.PlayerActionService.Navigator.GetJobsNeededForNavigation(
                 Monster.Code,
                 closestBank
             );
@@ -1041,7 +1041,9 @@ public class FightBossOrchestrator
             {
                 job.onAfterSuccessEndHook = async () =>
                 {
-                    EquipmentSlot itemInSlot = character.GetEquipmentSlot(item.Slot);
+                    EquipmentSlot itemInSlot = character.GetEquipmentSlot(
+                        item.Slot.FromSnakeToPascalCase() + "Slot"
+                    );
 
                     await character.EquipItem(
                         new EquipRequest
@@ -1174,7 +1176,7 @@ public class FightBossOrchestrator
             {
                 if (
                     (monster.Type != MonsterType.Boss && monster.Type != MonsterType.RaidBoss)
-                    || gameState.Services.EventService.IsEntityFromEventThatIsUnavailable(
+                    || gameState.Services.EventTracker.IsEntityFromEventThatIsUnavailable(
                         monster.Code
                     )
                 )
@@ -1189,7 +1191,7 @@ public class FightBossOrchestrator
                 if (
                     raidComingUpInSomeHours is not null
                     && monster.Type == MonsterType.Boss
-                    && !gameState.Services.EventService.IsEntityFromEvent(monster.Code)
+                    && !gameState.Services.EventTracker.IsEntityFromEvent(monster.Code)
                 )
                 {
                     return false;
@@ -1198,7 +1200,7 @@ public class FightBossOrchestrator
                 if (monster.Type == MonsterType.RaidBoss)
                 {
                     // figure out if the boss still has more HP left, and is currently active
-                    var raid = gameState.Services.RaidService.RaidsMonsterDict.GetValueOrNull(
+                    var raid = gameState.Services.RaidTracker.RaidsMonsterDict.GetValueOrNull(
                         monster.Code
                     );
 

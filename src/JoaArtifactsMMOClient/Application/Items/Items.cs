@@ -133,7 +133,7 @@ public static class Items
 
             if (
                 condition.Operator == ItemConditionOperator.AchievementUnlocked
-                && !gameState.Services.AchievementService.AccountAchievements.Exists(achievement =>
+                && !gameState.Services.AchievementTracker.AccountAchievements.Exists(achievement =>
                     achievement.Code == condition.Code
                     && AchievementTracker.IsAchievementCompleted(achievement)
                 )
@@ -333,13 +333,13 @@ public static class Items
                 return false;
             }
 
-            var resourceIsFromEvent = gameState.Services.EventService.IsEntityFromEvent(
+            var resourceIsFromEvent = gameState.Services.EventTracker.IsEntityFromEvent(
                 resource.Code
             );
 
             if (
                 resourceIsFromEvent
-                && gameState.Services.EventService.WhereIsEntityActive(resource.Code) is null
+                && gameState.Services.EventTracker.WhereIsEntityActive(resource.Code) is null
             )
             {
                 return false;
@@ -736,55 +736,63 @@ public static class Items
 
             int amountAvailable = amountInBank + amountEquippedOrInInventory;
 
-            var matchingNpcItem = gameState.NpcItemsDict.GetValueOrDefault(matchingItem.Code);
+            var matchingNpcItems = gameState.NpcItemsDict.GetValueOrNull(matchingItem.Code) ?? [];
 
-            if (
-                matchingNpcItem is not null
-                && !gameState.AvailableNpcs.Exists(npc => npc.Code == matchingNpcItem.Npc)
-            )
+            foreach (var matchingNpcItem in matchingNpcItems)
             {
-                continue;
-            }
-
-            if (amountAvailable == 0)
-            {
-                if (matchingNpcItem is not null)
-                {
-                    // For now, don't try to grind gold or anything for these items.
-                    if (
-                        matchingNpcItem.Currency == "gold"
-                        && character.Schema.Gold < matchingNpcItem.BuyPrice
-                    )
-                    {
-                        continue;
-                    }
-
-                    if (
-                        gameState.Services.EventService.IsEntityFromEvent(matchingNpcItem.Npc)
-                        && gameState.Services.EventService.WhereIsEntityActive(matchingNpcItem.Npc)
-                            is null
-                    )
-                    {
-                        continue;
-                    }
-
-                    // TODO: Should probably calculate how many you can get, but works for now (you can only have 1 rune)
-                    amountAvailable = 1;
-                }
-                else if (matchingItem.Craft is null)
-                {
-                    continue;
-                }
-
-                if (!await character.PlayerActionService.CanObtainItem(matchingItem))
-                {
-                    continue;
-                }
-                else if (
-                    gameState.Services.EventService.IsItemFromEventMonster(matchingItem.Code, true)
+                if (
+                    matchingNpcItems is not null
+                    && !gameState.AvailableNpcs.Exists(npc => npc.Code == matchingNpcItem.Npc)
                 )
                 {
                     continue;
+                }
+
+                if (amountAvailable == 0)
+                {
+                    if (matchingNpcItems is not null)
+                    {
+                        // For now, don't try to grind gold or anything for these items.
+                        if (
+                            matchingNpcItem.Currency == "gold"
+                            && character.Schema.Gold < matchingNpcItem.BuyPrice
+                        )
+                        {
+                            continue;
+                        }
+
+                        if (
+                            gameState.Services.EventTracker.IsEntityFromEvent(matchingNpcItem.Npc)
+                            && gameState.Services.EventTracker.WhereIsEntityActive(
+                                matchingNpcItem.Npc
+                            )
+                                is null
+                        )
+                        {
+                            continue;
+                        }
+
+                        // TODO: Should probably calculate how many you can get, but works for now (you can only have 1 rune)
+                        amountAvailable = 1;
+                    }
+                    else if (matchingItem.Craft is null)
+                    {
+                        continue;
+                    }
+
+                    if (!await character.PlayerActionService.CanObtainItem(matchingItem))
+                    {
+                        continue;
+                    }
+                    else if (
+                        gameState.Services.EventTracker.IsItemFromEventMonster(
+                            matchingItem.Code,
+                            true
+                        )
+                    )
+                    {
+                        continue;
+                    }
                 }
             }
 
@@ -979,7 +987,7 @@ public static class Items
                 {
                     bool someDropsAreFromEventSources = gameState.Resources.Exists(resource =>
                         resource.Drops.Exists(drop => drop.Code == material.Code)
-                        && gameState.Services.EventService.IsEntityFromEventThatIsUnavailable(
+                        && gameState.Services.EventTracker.IsEntityFromEventThatIsUnavailable(
                             resource.Code
                         )
                     );
@@ -1031,16 +1039,19 @@ public static class Items
 
     public static bool IsSellable(GameState gameState, string itemCode)
     {
-        var matchingNpcItem = gameState.NpcItemsDict.GetValueOrNull(itemCode);
+        var matchingNpcItems = gameState.NpcItemsDict.GetValueOrNull(itemCode) ?? [];
 
-        return matchingNpcItem is not null && matchingNpcItem.SellPrice is not null;
+        return matchingNpcItems.Count > 0
+            && matchingNpcItems.Exists(matchingNpcItem => matchingNpcItem.SellPrice is not null);
     }
 
     public static bool IsUsedAsCurrency(GameState gameState, ItemSchema item)
     {
         return item.Type == "currency"
             || gameState
-                .NpcItemsDict.FirstOrDefault(npcItem => npcItem.Value.Currency == item.Code)
+                .NpcItemsDict.FirstOrDefault(npcItems =>
+                    npcItems.Value.Exists(npcItem => npcItem.Currency == item.Code)
+                )
                 .Value
                 is not null;
     }
@@ -1077,6 +1088,13 @@ public static class Items
                 InnerAddAllItemMaterialsToList(itemCodes, itemsDict, matchingMaterial);
             }
         }
+    }
+
+    public static bool IsFoodItemWithinPreferedLevelRange(int characterLevel, ItemSchema item)
+    {
+        return item.Subtype == "food"
+            && characterLevel >= item.Level
+            && characterLevel - item.Level <= PlayerCharacter.PREFERED_FOOD_LEVEL_DIFFERENCE;
     }
 }
 

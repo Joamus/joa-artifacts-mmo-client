@@ -87,7 +87,7 @@ public class FightMonster : CharacterJob
         // Not sure if we will keep this boss/raid boss logic here, or the fighting will be a different job
         return matchingMonster.Type == MonsterType.Boss
             || matchingMonster.Type == MonsterType.RaidBoss
-            || gameState.Services.EventService.EventEntitiesDict.GetValueOrNull(monsterCode)
+            || gameState.Services.EventTracker.EventEntitiesDict.GetValueOrNull(monsterCode)
                 is not null;
     }
 
@@ -204,6 +204,10 @@ public class FightMonster : CharacterJob
 
                 string snakeCaseSlot = item.Slot.Replace("Slot", "").FromPascalToSnakeCase();
 
+                EquipmentSlot itemInSlot = Character.GetEquipmentSlot(
+                    item.Slot.FromSnakeToPascalCase() + "Slot"
+                );
+
                 await Character.EquipItem(
                     new EquipRequest
                     {
@@ -212,6 +216,20 @@ public class FightMonster : CharacterJob
                         Slot = snakeCaseSlot,
                     }
                 );
+
+                if (itemInSlot.Quantity > 0)
+                {
+                    await Character.NavigateTo("bank");
+                    await Character.DepositBankItem(
+                        [
+                            new WithdrawOrDepositItemRequest
+                            {
+                                Code = itemInSlot.Code,
+                                Quantity = itemInSlot.Quantity,
+                            },
+                        ]
+                    );
+                }
             }
         }
 
@@ -280,7 +298,7 @@ public class FightMonster : CharacterJob
         }
 
         var jobsNeededForNavigationResult =
-            await Character.PlayerActionService.NavigationService.GetJobsNeededForNavigation(Code);
+            await Character.PlayerActionService.Navigator.GetJobsNeededForNavigation(Code);
 
         if (jobsNeededForNavigationResult.Value is AppError)
         {
@@ -453,8 +471,7 @@ public class FightMonster : CharacterJob
                             character.CharacterName == Character.Name
                         )
                         .Drops.Find(item => item.Code == ItemCode)
-                        ?.Quantity
-                    ?? 0;
+                        ?.Quantity ?? 0;
 
                 ProgressAmount += dropAmount;
             }
@@ -971,8 +988,6 @@ public class FightMonster : CharacterJob
         MonsterSchema monster
     )
     {
-        List<EquipmentSlot> itemsToWithdraw = [];
-
         var bankItems = await gameState.Services.BankItemCache.GetBankItems(character);
 
         var obtainablePotions = await character.PlayerActionService.GetObtainablePotions(
@@ -986,15 +1001,6 @@ public class FightMonster : CharacterJob
                 .Union(obtainablePotions)
                 .ToList()
         );
-
-        // var items = bankItems
-        //     .Where(item => !string.IsNullOrWhiteSpace(item.Code))
-        //     .Select(item => new ItemInInventory
-        //     {
-        //         Item = gameState.ItemsDict[item.Code],
-        //         Quantity = item.Quantity,
-        //     })
-        //     .ToList();
 
         foreach (var item in character.Schema.Inventory)
         {
@@ -1015,38 +1021,6 @@ public class FightMonster : CharacterJob
         var result = FightSim
             .FindBestFightEquipmentIncludingInventory(character, gameState, monster, availableItems)
             .SimResult;
-
-        // foreach (var item in result.ItemsToEquip)
-        // {
-        //     var matchingItem = gameState.ItemsDict[item.Code];
-
-        //     // It's easier for now, we can get into edge cases when withdrawing a lot of potions.
-        //     // We also don't care, because AcquirePotionJobs should take care of this
-        //     if (matchingItem.Type == "utility")
-        //     {
-        //         continue;
-        //     }
-
-        //     int amountInInventory = character.GetItemFromInventory(item.Code)?.Quantity ?? 0;
-
-        //     int amountInBank =
-        //         bankItems.FirstOrDefault(bankItem => bankItem.Code == item.Code)?.Quantity ?? 0;
-
-        //     if (amountInBank > 0 && item.Quantity > amountInInventory)
-        //     {
-        //         int quantityMissing = item.Quantity - amountInInventory;
-
-        //         if (quantityMissing < 0)
-        //         {
-        //             quantityMissing = 0;
-        //         }
-
-        //         if (quantityMissing > 0)
-        //         {
-        //             itemsToWithdraw.Add(item with { Quantity = quantityMissing });
-        //         }
-        //     }
-        // }
 
         return GetItemsToWithdrawFromItemsToEquip(
             character,

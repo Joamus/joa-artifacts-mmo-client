@@ -20,6 +20,7 @@ public enum ChorePriority
 public enum CharacterChoreKind
 {
     RecycleUnusedItems,
+    DeleteUnusedItems,
     SellUnusedItems,
     RestockFood,
     RestockTasksCoins,

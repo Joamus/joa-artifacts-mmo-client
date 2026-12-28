@@ -114,19 +114,12 @@ public static class FightSim
 
         List<MonsterSchema> toughMonsters = [];
 
-        int lowerLevelBound = playerLevel - 6;
+        int lowerLevelBound = Math.Max(playerLevel - 6, 1);
+        int upperLevelBound = Math.Min(playerLevel + 3, MAX_LEVEL);
 
-        if (lowerLevelBound < 0)
-        {
-            lowerLevelBound = 1;
-        }
+        int bossLowerLevelBound = Math.Max(playerLevel - 20, 1);
 
-        int upperLevelBound = playerLevel + 3;
-
-        if (upperLevelBound > MAX_LEVEL)
-        {
-            upperLevelBound = MAX_LEVEL;
-        }
+        int bossUpperLevelBound = Math.Min(playerLevel + 3, MAX_LEVEL);
 
         // Find the most difficult monsters that the character should realistically be able to fight,
         // at their current level. It's okay that the character cannot defeat them all at the moment.
@@ -136,7 +129,12 @@ public static class FightSim
             .AvailableMonsters.Where(
                 (monster) =>
                 {
-                    return monster.Level >= lowerLevelBound && monster.Level <= upperLevelBound;
+                    return (monster.Level >= lowerLevelBound && monster.Level <= upperLevelBound)
+                        || (
+                            monster.Type == MonsterType.Boss || monster.Type == MonsterType.RaidBoss
+                        )
+                            && playerLevel >= Math.Min(monster.Level, MAX_LEVEL)
+                            && monster.Level >= bossLowerLevelBound;
                 }
             )
             .ToList();

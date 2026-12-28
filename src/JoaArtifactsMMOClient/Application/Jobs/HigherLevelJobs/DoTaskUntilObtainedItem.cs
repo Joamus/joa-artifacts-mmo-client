@@ -62,7 +62,11 @@ public class DoTaskUntilObtainedItem : CharacterJob
                 bankResponse.FirstOrDefault(item => item.Code == Items.TasksCoin)?.Quantity ?? 0;
 
             int priceToBuyItem =
-                (int)gameState.NpcItemsDict.GetValueOrNull(Code)!.BuyPrice! * Amount;
+                (int)
+                    gameState
+                        .NpcItemsDict.GetValueOrNull(Code)
+                        ?.First(npcItem => npcItem.Currency == Items.TasksCoin)!
+                        .BuyPrice! * Amount;
 
             if (tasksCoinsInInventory + tasksCoinsInBank >= priceToBuyItem)
             {

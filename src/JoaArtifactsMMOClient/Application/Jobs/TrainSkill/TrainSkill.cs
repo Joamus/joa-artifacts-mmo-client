@@ -139,8 +139,8 @@ public class TrainSkill : CharacterJob
                 foreach (var resource in gameState.Resources)
                 {
                     if (
-                        gameState.Services.EventService.IsEntityFromEvent(resource.Code)
-                        && gameState.Services.EventService.WhereIsEntityActive(resource.Code)
+                        gameState.Services.EventTracker.IsEntityFromEvent(resource.Code)
+                        && gameState.Services.EventTracker.WhereIsEntityActive(resource.Code)
                             == null
                     )
                     {
@@ -482,7 +482,11 @@ public class TrainSkill : CharacterJob
 
         if (matchingItem.Subtype == "task")
         {
-            int tasksCoinsPrice = gameState.NpcItemsDict[matchingItem.Code].BuyPrice ?? 1;
+            int tasksCoinsPrice =
+                gameState
+                    .NpcItemsDict[matchingItem.Code]
+                    .FirstOrDefault(item => item.Currency == Items.TasksCoin)
+                    .BuyPrice ?? 1;
             cost += tasksCoinsPrice * TASKS_COINS_COST * quantity;
         }
         else if (matchingItem.Subtype == "mob")
@@ -495,13 +499,13 @@ public class TrainSkill : CharacterJob
 
             foreach (var monster in monstersThatDropTheItem)
             {
-                bool isEventMonster = gameState.Services.EventService.IsEntityFromEvent(
+                bool isEventMonster = gameState.Services.EventTracker.IsEntityFromEvent(
                     monster.Code
                 );
 
                 if (
                     isEventMonster
-                    && gameState.Services.EventService.WhereIsEntityActive(monster.Code) is null
+                    && gameState.Services.EventTracker.WhereIsEntityActive(monster.Code) is null
                 )
                 {
                     continue;
@@ -595,7 +599,11 @@ public class TrainSkill : CharacterJob
         }
         else
         {
-            var matchingNpcItem = gameState.NpcItemsDict.GetValueOrNull(item.Code);
+            // TODO: We just take the first item - most items cannot be bought multiple places
+            var matchingNpcItem = gameState
+                .NpcItemsDict.GetValueOrNull(item.Code)
+                ?.FirstOrDefault();
+
             if (
                 matchingNpcItem is not null
                 && matchingNpcItem.BuyPrice is not null
@@ -627,7 +635,7 @@ public class TrainSkill : CharacterJob
 
                 if (resource is not null)
                 {
-                    bool isFromEvent = gameState.Services.EventService.IsEntityFromEvent(item.Code);
+                    bool isFromEvent = gameState.Services.EventTracker.IsEntityFromEvent(item.Code);
 
                     var drop = resource.Drops.First(drop => drop.Code == item.Code)!;
 

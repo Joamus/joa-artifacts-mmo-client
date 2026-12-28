@@ -40,7 +40,9 @@ public class CompleteTask : CharacterJob
         logger.LogInformation($"{JobName}: [{Character.Schema.Name}] run started - task {Code}");
 
         var matchingItem = ItemCode is not null
-            ? gameState.NpcItemsDict.GetValueOrNull(ItemCode)
+            ? (gameState.NpcItemsDict.GetValueOrNull(ItemCode) ?? [])?.FirstOrDefault(npcItem =>
+                npcItem.Currency == Items.TasksCoin
+            )
             : null;
 
         await Character.NavigateTo(Code!);
@@ -50,8 +52,7 @@ public class CompleteTask : CharacterJob
         var taskCoinsAmount =
             Character
                 .Schema.Inventory.FirstOrDefault(item => item.Code == Items.TasksCoin)
-                ?.Quantity
-            ?? 0;
+                ?.Quantity ?? 0;
 
         if (matchingItem is not null)
         {

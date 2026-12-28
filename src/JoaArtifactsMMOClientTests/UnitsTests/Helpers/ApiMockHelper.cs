@@ -141,8 +141,8 @@ public static class ApiMockHelper
                 await gameState.LoadMonsters();
                 await gameState.LoadTasksList();
                 await gameState.LoadTasksRewards();
-                await gameState.Services.EventService.LoadEvents();
-                await gameState.Services.EventService.LoadActiveEvents(false, false);
+                await gameState.Services.EventTracker.LoadEvents();
+                await gameState.Services.EventTracker.LoadActiveEvents(false, false);
             })
             .Wait();
 

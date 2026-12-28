@@ -29,7 +29,7 @@ public class GambleTasksCoins : CharacterJob, ICharacterChoreJob
     {
         JobParams = GetJobParams(priority);
 
-        if (!gameState.Services.AchievementService.HasDoneItemTask)
+        if (!gameState.Services.AchievementTracker.HasDoneItemTask)
         {
             JobParams = JobParams with
             {
@@ -88,9 +88,7 @@ public class GambleTasksCoins : CharacterJob, ICharacterChoreJob
                             (master) =>
                             {
                                 var steps = Character
-                                    .PlayerActionService.NavigationService.GetAllStepsToDestination(
-                                        master
-                                    )
+                                    .PlayerActionService.Navigator.GetAllStepsToDestination(master)
                                     .AsT1.First();
 
                                 return (master, Navigator.GetDistanceFromNavigationSteps(steps));
@@ -145,8 +143,7 @@ public class GambleTasksCoins : CharacterJob, ICharacterChoreJob
                     float dropRate = RestockResources.CalculateDropRate(
                         gameState
                             .TasksRewards.FirstOrDefault(reward => reward.Code == matchingItem.Code)
-                            ?.Rate
-                        ?? 0
+                            ?.Rate ?? 0
                     );
 
                     int amountNeeded = (int)

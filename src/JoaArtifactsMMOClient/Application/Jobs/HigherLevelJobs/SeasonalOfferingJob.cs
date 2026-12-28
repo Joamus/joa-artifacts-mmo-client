@@ -13,7 +13,7 @@ public class SeasonalOfferingJob : CharacterJob
 
     protected override async Task<OneOf<AppError, None>> ExecuteAsync()
     {
-        var jobs = await gameState.Services.SeasonalOfferingService.GetOfferingJobs(Character);
+        var jobs = await gameState.Services.SeasonalOfferingPlanner.GetOfferingJobs(Character);
 
         if (jobs.Count == 0)
         {
@@ -33,7 +33,7 @@ public class SeasonalOfferingJob : CharacterJob
 
     public static async Task<bool> CanDoJob(PlayerCharacter character, GameState gameState)
     {
-        var jobs = await gameState.Services.SeasonalOfferingService.GetOfferingJobs(character);
+        var jobs = await gameState.Services.SeasonalOfferingPlanner.GetOfferingJobs(character);
 
         return jobs.Count > 0;
     }

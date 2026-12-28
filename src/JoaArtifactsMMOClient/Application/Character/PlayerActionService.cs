@@ -34,7 +34,7 @@ public class PlayerActions
     private readonly ILogger<PlayerActions> Logger;
 
     private readonly PlayerCharacter Character;
-    public readonly Navigator NavigationService;
+    public readonly Navigator Navigator;
 
     public PlayerActions(
         ILogger<PlayerActions> logger,
@@ -45,7 +45,7 @@ public class PlayerActions
         Logger = logger;
         this.gameState = gameState;
         Character = character;
-        NavigationService = new Navigator(character, gameState);
+        Navigator = new Navigator(character, gameState);
     }
 
     public async Task<OneOf<AppError, None>> SmartItemEquip(string code, int quantity = 1)
@@ -274,7 +274,7 @@ public class PlayerActions
 
         if (Character.Schema.TaskType == TaskType.monsters.ToString())
         {
-            bool canNavigateTo = await NavigationService.CanNavigateTo(Character.Schema.Task);
+            bool canNavigateTo = await Navigator.CanNavigateTo(Character.Schema.Task);
 
             if (!canNavigateTo)
             {
@@ -662,8 +662,7 @@ public class PlayerActions
                         var equippedItemValue =
                             equippedItemInSlot
                                 .Effects.Find(effect => effect.Code == skillName)
-                                ?.Value
-                            ?? 0;
+                                ?.Value ?? 0;
 
                         // For gathering skills, the lower value, the better, e.g. -10 alchemy means 10% faster gathering
                         if (equippedItemValue > itemInInventoryEffect.Value)

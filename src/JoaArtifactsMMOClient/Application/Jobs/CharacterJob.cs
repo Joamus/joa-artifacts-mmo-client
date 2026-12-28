@@ -91,6 +91,10 @@ public abstract class CharacterJob
 
                 onAfterFailHook = null;
                 onSuccessEndHook = null;
+                onAfterSuccessEndHook = null;
+                onJobQueuedHook = null;
+                onJobStartHook = null;
+
                 return appError;
         }
 

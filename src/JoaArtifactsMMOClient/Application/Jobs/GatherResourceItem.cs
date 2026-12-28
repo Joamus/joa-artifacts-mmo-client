@@ -155,9 +155,7 @@ public class GatherResourceItem : CharacterJob
         }
 
         var jobsNeededForNavigationResult =
-            await Character.PlayerActionService.NavigationService.GetJobsNeededForNavigation(
-                resource.Code
-            );
+            await Character.PlayerActionService.Navigator.GetJobsNeededForNavigation(resource.Code);
 
         if (jobsNeededForNavigationResult.Value is AppError)
         {

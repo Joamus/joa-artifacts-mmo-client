@@ -8,6 +8,7 @@ namespace Application.Jobs;
 
 public class BuyItemNpc : CharacterJob
 {
+    public string NpcCode { get; set; }
     public bool AllowObtainingCurrency { get; set; } = true;
     public bool UseInventory { get; set; } = true;
     public bool UseBank { get; set; } = true;
@@ -20,6 +21,7 @@ public class BuyItemNpc : CharacterJob
         GameState gameState,
         string code,
         int amount,
+        string npcCode,
         bool allowObtainingCurrency,
         bool useInventory = true,
         bool useBank = true
@@ -29,6 +31,7 @@ public class BuyItemNpc : CharacterJob
         AllowObtainingCurrency = allowObtainingCurrency;
         Code = code;
         Amount = amount;
+        NpcCode = npcCode;
         UseInventory = useInventory;
         UseBank = useBank;
     }
@@ -37,7 +40,9 @@ public class BuyItemNpc : CharacterJob
     {
         List<CharacterJob> jobs = [];
 
-        var itemToBuy = gameState.NpcItemsDict.GetValueOrNull(Code!);
+        var itemToBuy = gameState
+            .NpcItemsDict.GetValueOrNull(Code!)
+            .FirstOrDefault(npcItem => npcItem.Npc == NpcCode);
 
         if (itemToBuy is null)
         {

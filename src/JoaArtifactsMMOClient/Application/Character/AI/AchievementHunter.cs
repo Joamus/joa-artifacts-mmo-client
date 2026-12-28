@@ -121,7 +121,7 @@ public class AchievementHunter
         List<AchievementWithProgress> nonCompletedAchievements =
         [
             .. gameState
-                .Services.AchievementService.Achievements.Select(achievement =>
+                .Services.AchievementTracker.Achievements.Select(achievement =>
                 {
                     if (AchievementHuntsRecentlyAssigned.ContainsKey(achievement.Code))
                     {
@@ -129,7 +129,7 @@ public class AchievementHunter
                     }
 
                     var matchingAccountAchievement =
-                        gameState.Services.AchievementService.AccountAchievementsDict.GetValueOrNull(
+                        gameState.Services.AchievementTracker.AccountAchievementsDict.GetValueOrNull(
                             achievement.Code
                         );
 

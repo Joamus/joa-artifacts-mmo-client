@@ -74,6 +74,9 @@ public class PlayerAI
                 return null;
             }
 
+            // var x = (Character.CharacterConfig.SupportRole ? await GetChoreJob() : null);
+            // return null;
+
             var depositJob = await GetDepositItemsJobIfNeeded();
 
             if (depositJob is not null)
@@ -81,7 +84,7 @@ public class PlayerAI
                 return depositJob;
             }
 
-            hasDoneItemTask = gameState.Services.AchievementService.HasDoneItemTask;
+            hasDoneItemTask = gameState.Services.AchievementTracker.HasDoneItemTask;
 
             // Claim all the items that you can
             if (gameState.ShouldClaimPendingItems())
@@ -836,9 +839,9 @@ public class PlayerAI
     async Task<CharacterJob?> GetEventJob()
     {
         var activeEvents = gameState
-            .Services.EventService.ActiveEvents.Select(activeEvent =>
+            .Services.EventTracker.ActiveEvents.Select(activeEvent =>
             {
-                var gameEvent = gameState.Services.EventService.EventsDict.GetValueOrNull(
+                var gameEvent = gameState.Services.EventTracker.EventsDict.GetValueOrNull(
                     activeEvent.Code
                 )!;
 
@@ -1139,6 +1142,13 @@ public class PlayerAI
 
                     switch (choreKind)
                     {
+                        case CharacterChoreKind.DeleteUnusedItems:
+                            isScheduledChore = true;
+                            job = await ProcessChoreJob(
+                                new DeleteUnusedItems(Character, gameState),
+                                choreKind
+                            );
+                            break;
                         case CharacterChoreKind.RecycleUnusedItems:
                             isScheduledChore = true;
                             job = await ProcessChoreJob(
@@ -1193,7 +1203,7 @@ public class PlayerAI
                                     priority,
                                     gameState
                                         .Services
-                                        .RaidService
+                                        .RaidTracker
                                         .RelevantRaidComingUpInSomeHoursOrActive
                                         is not null
                                 ),
@@ -1330,7 +1340,7 @@ public class PlayerAI
     {
         var nextUpcomingRaid = gameState
             .Services
-            .RaidService
+            .RaidTracker
             .RelevantRaidComingUpInSomeHoursOrActive;
 
         // We can skip even considering the raid, if we know that it's not relevant for our party yet,
@@ -1390,7 +1400,7 @@ public class PlayerAI
             Character,
             gameState,
             bankItems,
-            gameState.Services.RaidService.RelevantRaidComingUpInSomeHoursOrActive
+            gameState.Services.RaidTracker.RelevantRaidComingUpInSomeHoursOrActive
         );
 
         if (result is not null)
@@ -1439,10 +1449,9 @@ public class PlayerAI
             return null;
         }
 
-        var nextJob =
-            await gameState.Services.AchievementHuntingService.GetNextAchievementJobResult(
-                Character
-            );
+        var nextJob = await gameState.Services.AchievementHunter.GetNextAchievementJobResult(
+            Character
+        );
 
         return nextJob?.Job;
     }

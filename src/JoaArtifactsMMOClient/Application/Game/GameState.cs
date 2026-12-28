@@ -42,7 +42,7 @@ public class GameState
     > DropItemsDict { get; set; } = [];
 
     public List<NpcItemSchema> NpcItems { get; set; } = [];
-    public Dictionary<string, NpcItemSchema> NpcItemsDict { get; set; } = [];
+    public Dictionary<string, List<NpcItemSchema>> NpcItemsDict { get; set; } = [];
 
     public List<MapSchema> Maps { get; set; } = [];
 
@@ -67,28 +67,28 @@ public class GameState
             ApiRequester = apiRequester,
             BankItemCache = new BankItemCache(accountRequester),
 
-            EventService = new EventTracker(
+            EventTracker = new EventTracker(
                 AppLogger.loggerFactory.CreateLogger<EventTracker>(),
                 accountRequester,
                 this
             ),
             ChoreService = new CharacterChoreService(),
 
-            AchievementService = new AchievementTracker(
+            AchievementTracker = new AchievementTracker(
                 AppLogger.loggerFactory.CreateLogger<AchievementTracker>(),
                 accountRequester
             ),
 
-            RaidService = new RaidTracker(
+            RaidTracker = new RaidTracker(
                 AppLogger.loggerFactory.CreateLogger<RaidTracker>(),
                 accountRequester,
                 this
             ),
-            AchievementHuntingService = new AchievementHunter(
+            AchievementHunter = new AchievementHunter(
                 AppLogger.loggerFactory.CreateLogger<AchievementHunter>(),
                 this
             ),
-            SeasonalOfferingService = new SeasonalOfferingPlanner(
+            SeasonalOfferingPlanner = new SeasonalOfferingPlanner(
                 AppLogger.loggerFactory.CreateLogger<SeasonalOfferingPlanner>(),
                 this
             ),
@@ -108,15 +108,15 @@ public class GameState
         await LoadMonsters();
         await LoadCharacters(characterConfigs);
         // bool raidsChanged = await Services.RaidService.LoadRaids(false);
-        bool raidsChanged = await Services.RaidService.LoadRaids(true);
+        bool raidsChanged = await Services.RaidTracker.LoadRaids(true);
         await LoadPendingItems();
-        await Services.AchievementService.LoadAchievements();
-        await Services.AchievementService.LoadAccountAchievements();
+        await Services.AchievementTracker.LoadAchievements();
+        await Services.AchievementTracker.LoadAccountAchievements();
         await LoadTasksList();
         await LoadTasksRewards();
         await Services.BankItemCache.GetBankItems(null);
-        await Services.EventService.LoadEvents();
-        await Services.EventService.LoadActiveEvents(true, raidsChanged);
+        await Services.EventTracker.LoadEvents();
+        await Services.EventTracker.LoadActiveEvents(true, raidsChanged);
     }
 
     public bool ShouldReload()
@@ -139,16 +139,16 @@ public class GameState
         cacheReload = DateTime.UtcNow;
 
         // Just reload achievements for now, for things that are limited by achievements
-        Services.AchievementHuntingService.FlushAchievementsAssignedCache();
-        await Services.AchievementService.LoadAccountAchievements();
+        Services.AchievementHunter.FlushAchievementsAssignedCache();
+        await Services.AchievementTracker.LoadAccountAchievements();
         await LoadMaps();
-        bool raidsChanged = await Services.RaidService.LoadRaids(false);
+        bool raidsChanged = await Services.RaidTracker.LoadRaids(false);
         AvailableMonsters = GetAvailableMonsters(Monsters);
         AvailableMonstersDict = Monsters.ToDictionary(monster => monster.Code);
         AvailableNpcs = GetAvailableNpcs(Npcs);
         ShouldUpdatePendingItems = true;
 
-        await Services.EventService.LoadActiveEvents(false, raidsChanged);
+        await Services.EventTracker.LoadActiveEvents(false, raidsChanged);
         await ReloadCharacterData();
         Services.ApiRequester.ResetErrorRequestCounter();
         // Loading these for when events update
@@ -284,7 +284,7 @@ public class GameState
         logger.LogInformation("Loading NPC items...");
         bool doneLoading = false;
         List<NpcItemSchema> items = [];
-        Dictionary<string, NpcItemSchema> itemsDict = new();
+        Dictionary<string, List<NpcItemSchema>> itemsDict = new();
 
         int pageNumber = 1;
 
@@ -295,7 +295,10 @@ public class GameState
             foreach (var item in result.Data)
             {
                 items.Add(item);
-                itemsDict.TryAdd(item.Code, item);
+
+                var existingNpcItem = itemsDict.GetValueOrNull(item.Code) ?? [];
+
+                itemsDict[item.Code] = [.. existingNpcItem, item];
             }
 
             if (result.Data.Count == 0)
@@ -467,7 +470,7 @@ public class GameState
                 if (monster.Type == MonsterType.RaidBoss)
                 {
                     // figure out if the boss still has more HP left, and is currently active
-                    var raid = Services.RaidService.RaidsMonsterDict.GetValueOrNull(monster.Code);
+                    var raid = Services.RaidTracker.RaidsMonsterDict.GetValueOrNull(monster.Code);
 
                     return raid is not null && RaidTracker.RaidIsActive(raid);
                 }
@@ -616,6 +619,27 @@ public class GameState
             Highest = characterLevels.Last(),
         };
     }
+
+    public Dictionary<string, NpcSchema> GetActiveNpcs()
+    {
+        Dictionary<string, NpcSchema> npcs = Npcs.Where(npc =>
+            {
+                var npcEvent = Services.EventTracker.EventEntitiesDict.GetValueOrNull(npc.Code);
+
+                if (
+                    npcEvent is not null
+                    && Services.EventTracker.WhereIsEntityActive(npcEvent.Code) is null
+                )
+                {
+                    return false;
+                }
+
+                return true;
+            })
+            .ToDictionary(npc => npc.Code);
+
+        return npcs;
+    }
 }
 
 public record GameStateServices
@@ -624,10 +648,10 @@ public record GameStateServices
     public required ApiRequester ApiRequester { get; init; }
 
     public required BankItemCache BankItemCache { get; set; }
-    public required EventTracker EventService { get; set; }
+    public required EventTracker EventTracker { get; set; }
     public required CharacterChoreService ChoreService { get; set; }
-    public required AchievementTracker AchievementService { get; set; }
-    public required RaidTracker RaidService { get; set; }
-    public required AchievementHunter AchievementHuntingService { get; set; }
-    public required SeasonalOfferingPlanner SeasonalOfferingService { get; set; }
+    public required AchievementTracker AchievementTracker { get; set; }
+    public required RaidTracker RaidTracker { get; set; }
+    public required AchievementHunter AchievementHunter { get; set; }
+    public required SeasonalOfferingPlanner SeasonalOfferingPlanner { get; set; }
 }
