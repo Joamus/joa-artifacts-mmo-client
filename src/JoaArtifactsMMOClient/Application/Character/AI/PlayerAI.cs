@@ -233,11 +233,13 @@ public class PlayerAI
 
     async Task<CharacterJob?> WithdrawOrDepositAccordingToAllowance()
     {
-        int allowedBudget = await Character.GetAllowedBudget();
-
-        if (Character.Schema.Gold > allowedBudget)
+        if (Character.Schema.Gold > PERSONAL_GOLD_THRESHOLD)
         {
-            return new DepositGold(Character, gameState, Character.Schema.Gold - allowedBudget);
+            return new DepositGold(
+                Character,
+                gameState,
+                Character.Schema.Gold - PERSONAL_GOLD_THRESHOLD
+            );
         }
 
         int allowedBudgetToWithdraw = await Character.GetAllowedWithdrawAmount();
