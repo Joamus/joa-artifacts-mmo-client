@@ -74,9 +74,6 @@ public class PlayerAI
                 return null;
             }
 
-            // var x = (Character.CharacterConfig.SupportRole ? await GetChoreJob() : null);
-            // return null;
-
             var depositJob = await GetDepositItemsJobIfNeeded();
 
             if (depositJob is not null)
@@ -233,22 +230,31 @@ public class PlayerAI
 
     async Task<CharacterJob?> WithdrawOrDepositAccordingToAllowance()
     {
-        if (Character.Schema.Gold > PERSONAL_GOLD_THRESHOLD)
+        int maxAmountOnCharacter = PERSONAL_GOLD_THRESHOLD;
+
+        if (Character.Schema.Gold > maxAmountOnCharacter)
         {
             return new DepositGold(
                 Character,
                 gameState,
-                Character.Schema.Gold - PERSONAL_GOLD_THRESHOLD
+                Character.Schema.Gold - maxAmountOnCharacter
             );
         }
 
+        if (Character.Schema.Gold == maxAmountOnCharacter)
+        {
+            return null;
+        }
+
+        int goldUntilMax = PERSONAL_GOLD_THRESHOLD - Character.Schema.Gold;
+
         int allowedBudgetToWithdraw = await Character.GetAllowedWithdrawAmount();
 
-        int maxAmountToWithdraw = Math.Min(PERSONAL_GOLD_THRESHOLD, allowedBudgetToWithdraw);
+        int amountToWithdraw = Math.Min(goldUntilMax, allowedBudgetToWithdraw);
 
-        if (maxAmountToWithdraw > 0)
+        if (amountToWithdraw > 0)
         {
-            return new WithdrawGold(Character, gameState, maxAmountToWithdraw);
+            return new WithdrawGold(Character, gameState, amountToWithdraw);
         }
 
         return null;

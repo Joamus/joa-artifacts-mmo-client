@@ -1048,13 +1048,13 @@ public class PlayerCharacter
             // ActionLock.Release();
         }
 
-        // if ((int)response.StatusCode == (int)ResponseCode.InventoryFull)
-        // {
-        //     // We still want to throw below, so we reset the job queue
-        //     // This isn't pretty, but might help catch some issues
-        //     await PlayerActionService.DepositAllItems();
-        //     return await WithdrawBankItem(withdrawItems);
-        // }
+        if ((int)response.StatusCode == (int)ResponseCode.InventoryFull)
+        {
+            // We still want to throw below, so we reset the job queue
+            // This isn't pretty, but might help catch some issues
+            await PlayerActionService.DepositAllItems();
+            return await WithdrawBankItem(withdrawItems);
+        }
 
         if (result is null)
         {
