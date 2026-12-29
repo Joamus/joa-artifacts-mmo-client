@@ -1218,111 +1218,129 @@ public class ObtainItem : CharacterJob
                 );
             }
 
-            var jobsToGetCurrency = await GetJobForGettingCurrency(
-                character,
-                gameState,
-                gameState.ItemsDict[matchingNpcItem.Currency],
-                [],
-                true,
-                itemsInBank,
-                neededCurrency - amountOfCurrency
-            );
+            // var jobsToGetCurrency = await GetJobForGettingCurrency(
+            //     character,
+            //     gameState,
+            //     matchingCurrencyItem,
+            //     [],
+            //     true,
+            //     itemsInBank,
+            //     neededCurrency - amountOfCurrency
+            // );
 
-            switch (jobsToGetCurrency.Value)
+            // switch (jobsToGetCurrency.Value)
+            // {
+            //     case AppError jobError:
+            //         return jobError;
+            //     case List<CharacterJob> currencyJobs:
+            //         jobs = [.. jobs.Concat(currencyJobs)];
+            //         break;
+            // }
+            bool canObtainCurrencyFromMonsters = true;
+
+            var amountInBank =
+                itemsInBank.FirstOrDefault(item => item.Code == matchingNpcItem.Currency)?.Quantity
+                ?? 0;
+
+            if (amountInBank > 0)
             {
-                case AppError jobError:
-                    return jobError;
-                case List<CharacterJob> currencyJobs:
-                    jobs = [.. jobs.Concat(currencyJobs)];
-                    break;
+                int amountToWithdraw =
+                    amountInBank >= neededCurrency ? neededCurrency : amountInBank;
+
+                jobs.Add(
+                    new WithdrawItem(
+                        character,
+                        gameState,
+                        matchingNpcItem.Currency,
+                        amountToWithdraw
+                    )
+                );
+
+                neededCurrency -= amountToWithdraw;
+
+                if (neededCurrency < 0)
+                {
+                    // Should not happen
+                    neededCurrency = 0;
+                }
             }
-            // bool canObtainCurrencyFromMonsters = true;
 
-            // var amountInBank =
-            //     itemsInBank.FirstOrDefault(item => item.Code == matchingNpcItem.Currency)?.Quantity
-            //     ?? 0;
+            if (matchingNpcItem.Currency != "gold" && neededCurrency > 0)
+            {
+                var monstersThatDropCurrency = gameState.AvailableMonsters.FindAll(monster =>
+                    monster.Drops.Exists(drop => drop.Code == matchingNpcItem.Currency)
+                );
 
-            // if (amountInBank > 0)
-            // {
-            //     int amountToWithdraw =
-            //         amountInBank >= neededCurrency ? neededCurrency : amountInBank;
+                if (monstersThatDropCurrency.Count == 0)
+                {
+                    var jobsToGetCurrency = await GetJobForGettingCurrency(
+                        character,
+                        gameState,
+                        matchingCurrencyItem,
+                        [],
+                        true,
+                        itemsInBank,
+                        neededCurrency - amountOfCurrency
+                    );
 
-            //     jobs.Add(
-            //         new WithdrawItem(
-            //             character,
-            //             gameState,
-            //             matchingNpcItem.Currency,
-            //             amountToWithdraw
-            //         )
-            //     );
+                    switch (jobsToGetCurrency.Value)
+                    {
+                        case AppError jobError:
+                            return jobError;
+                        case List<CharacterJob> currencyJobs:
+                            jobs = [.. jobs.Concat(currencyJobs)];
+                            break;
+                    }
+                    // return new AppError(
+                    //     $"Currency \"{matchingNpcItem.Currency}\" cannot be obtained - there are no monsters that drop the currency",
+                    //     ErrorStatus.Undefined
+                    // );
+                }
 
-            //     neededCurrency -= amountToWithdraw;
+                var bestOtherCharactersCandidates = FightBossOrchestrator.GetBestCandidatesToFight(
+                    character,
+                    gameState
+                );
 
-            //     if (neededCurrency < 0)
-            //     {
-            //         // Should not happen
-            //         neededCurrency = 0;
-            //     }
-            // }
+                monstersThatDropCurrency =
+                [
+                    .. (
+                        await GetDefeatableMonstersFromList(
+                            character,
+                            bestOtherCharactersCandidates,
+                            gameState,
+                            monstersThatDropCurrency,
+                            itemsInBank,
+                            ignoreContentCodes
+                        )
+                    ).Select((details) => details.Monster),
+                ];
 
-            // if (matchingNpcItem.Currency != "gold" && neededCurrency > 0)
-            // {
-            //     var monstersThatDropCurrency = gameState.AvailableMonsters.FindAll(monster =>
-            //         monster.Drops.Exists(drop => drop.Code == matchingNpcItem.Currency)
-            //     );
+                if (monstersThatDropCurrency.Count == 0)
+                {
+                    canObtainCurrencyFromMonsters = false;
+                }
+            }
 
-            //     if (monstersThatDropCurrency.Count == 0)
-            //     {
-            //         return new AppError(
-            //             $"Currency \"{matchingNpcItem.Currency}\" cannot be obtained - there are no monsters that drop the currency",
-            //             ErrorStatus.Undefined
-            //         );
-            //     }
+            if (!canObtainCurrencyFromMonsters)
+            {
+                return new AppError(
+                    $"Currency \"{matchingNpcItem.Currency}\" cannot be obtained - there are monsters that drop it, but they are either not defeatable or from events which are not active",
+                    ErrorStatus.Undefined
+                );
+            }
 
-            //     var bestOtherCharactersCandidates = FightBossOrchestrator.GetBestCandidatesToFight(
-            //         character,
-            //         gameState
-            //     );
-
-            //     monstersThatDropCurrency =
-            //     [
-            //         .. (
-            //             await GetDefeatableMonstersFromList(
-            //                 character,
-            //                 bestOtherCharactersCandidates,
-            //                 gameState,
-            //                 monstersThatDropCurrency,
-            //                 itemsInBank,
-            //                 ignoreContentCodes
-            //             )
-            //         ).Select((details) => details.Monster),
-            //     ];
-
-            //     if (monstersThatDropCurrency.Count == 0)
-            //     {
-            //         canObtainCurrencyFromMonsters = false;
-            //     }
-            // }
-
-            // if (!canObtainCurrencyFromMonsters)
-            // {
-            //     return new AppError(
-            //         $"Currency \"{matchingNpcItem.Currency}\" cannot be obtained - there are monsters that drop it, but they are either not defeatable or from events which are not active",
-            //         ErrorStatus.Undefined
-            //     );
-            // }
-
-            // if (neededCurrency > 0)
-            // {
-            //     jobs.Add(
-            //         new ObtainOrFindItem(
-            //             character,
-            //             gameState,
-            //             matchingNpcItem.Currency,
-            //             neededCurrency - amountOfCurrency
-            //         )
-            //     );
-            // }
+            if (neededCurrency > 0)
+            {
+                jobs.Add(
+                    new ObtainOrFindItem(
+                        character,
+                        gameState,
+                        matchingNpcItem.Currency,
+                        neededCurrency - amountOfCurrency
+                    )
+                );
+            }
         }
 
         if (requiredAmount > 0)
