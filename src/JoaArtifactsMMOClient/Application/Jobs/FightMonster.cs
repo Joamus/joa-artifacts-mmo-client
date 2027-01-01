@@ -771,13 +771,14 @@ public class FightMonster : CharacterJob
             monster
         );
 
-        if (!Effects.SimpleIsPreFightPotionWorthUsing(fightSimResultWithoutPotions))
-        {
-            foreach (var effect in Effects.preFightEffects)
-            {
-                potionEffectsToSkip.Add(effect);
-            }
-        }
+        // if (!Effects.SimpleIsPreFightPotionWorthUsing(fightSimResultWithoutPotions))
+        // if (fightSimResultWithoutPotions.Outcome.ShouldFight)
+        // {
+        //     foreach (var effect in Effects.preFightEffects)
+        //     {
+        //         potionEffectsToSkip.Add(effect);
+        //     }
+        // }
 
         List<(int Slot, string ItemCode, int Amount)> utilitySlots = [];
 
